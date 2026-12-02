@@ -9,6 +9,7 @@ const sections=[
 ["dashboard","▦","Dashboard regional"],
 ["murais","▤","Atualização de murais"],
 ["calendario","▦","Calendário de ações"],
+["campanhas","◈","Evidências das campanhas"],
 ["profissionais","★","Dia do Profissional"],
 ["tempo","◆","Tempo de Casa"],
 ["acoes","✦","Outras ações internas"],
@@ -58,10 +59,10 @@ return card('<div class="table-scroll"><table class="rows"><thead><tr><th>Unidad
 rows.map(r=>'<tr><td>'+enc(unitName(r.unit_id))+'</td><td>'+enc(({mural:"Mural "+r.fortnight+"ª quinzena",profissional:r.professional_category||"Dia do Profissional",tempo_de_casa:"Tempo de Casa • "+(r.recognized_years||"")+" anos",outras:"Ação interna"})[r.kind]||"Ação")+'</td><td>'+enc(r.performed_on||"—")+'</td><td>'+pill(r.status)+'</td>'+(review?'<td>'+(r.status==="pendente"?'<button class="mini-button" data-review="'+enc(r.id)+'" data-status="aprovado">Aprovar</button> <button class="mini-button muted-button" data-review="'+enc(r.id)+'" data-status="correcao">Solicitar correção</button>':'—')+'</td>':"")+'</tr>').join("")+'</tbody></table></div>');
 }
 function evidenceForm(kind){
-const labels={mural:"Atualização quinzenal do mural",profissional:"Dia do Profissional",tempo_de_casa:"Tempo de Casa",outras:"Ação interna"};
+const labels={mural:"Atualização quinzenal do mural",profissional:"Dia do Profissional",tempo_de_casa:"Tempo de Casa",outras:route==="campanhas"?"Evidências de campanhas institucionais":"Ação interna"};
 const typeOptions=kind==="profissional"?'<label for="profession">Profissão homenageada</label><input id="profession" required placeholder="Ex.: Técnico de Segurança do Trabalho">':kind==="tempo_de_casa"?'<label for="years">Anos de reconhecimento</label><select id="years" required>'+[2,5,10,15,20,25,30,35,40,45,50].map(n=>'<option value="'+n+'">'+n+' anos</option>').join("")+'</select>':"";
 const muralFields=kind==="mural"?'<label for="muralCycle">Comunicado da quinzena</label><select id="muralCycle" required><option value="">Selecione o comunicado</option>'+cycles.map(c=>'<option value="'+enc(c.id)+'">'+enc(months[Number(c.reference_month.slice(5,7))-1]+" / "+c.reference_month.slice(0,4)+" • "+c.fortnight+"ª quinzena • prazo "+readableDate(c.deadline))+'</option>').join("")+'</select><p class="helper">O prazo de 3 dias corridos começa na data de divulgação das informações pela administração.</p>':"";
-const actionOption=kind==="outras"?'<label for="action">Ação cadastrada no calendário</label><select id="action" required><option value="">Selecione</option>'+actions.map(a=>'<option value="'+enc(a.id)+'">'+enc(a.title)+'</option>').join("")+'</select>':"";
+const actionOption=kind==="outras"?'<label for="action">Ação cadastrada no calendário</label><select id="action" required><option value="">Selecione</option>'+actions.filter(a=>route==="campanhas"?a.category==="calendario":a.category==="outras").map(a=>'<option value="'+enc(a.id)+'">'+enc(a.title)+(a.scheduled_month?" • "+months[a.scheduled_month-1]:"")+'</option>').join("")+'</select>':"";
 return card('<h2>'+labels[kind]+'</h2><p class="helper">'+(kind==="mural"?"Uma entrega por filial e quinzena, sujeita à aprovação.":kind==="tempo_de_casa"?"Envie as evidências em qualquer dia do mês de referência. A relação nominal será adicionada posteriormente.":"O registro ficará pendente até a validação da administração.")+'</p><form id="evidenceForm" class="vertical-form">'+unitSelect()+muralFields+(kind==="tempo_de_casa"?'<label for="month">Mês de referência</label><input id="month" type="month" value="'+today().slice(0,7)+'" required>':"")+typeOptions+actionOption+field("Data da realização","performed","date",'value="'+today()+'" required')+(kind==="mural"?"":field("Número de participantes ou homenageados","participants","number",'min="0"'))+'<label for="notes">Observações</label><textarea id="notes" placeholder="Descreva a ação ou atualização" rows="3"></textarea><label for="photos">Fotos da evidência (até 5 imagens de 10 MB)</label><input id="photos" type="file" accept="image/jpeg,image/png,image/webp" multiple required><button class="btn" type="submit" id="sendEvidence">Enviar para aprovação</button></form>');
 }
 function calendar(){
@@ -118,7 +119,7 @@ return head("Validação das evidências",admin?"Aprove ou solicite correção."
 async function open(id){
 route=id;title.textContent=sections.find(x=>x[0]===id)?.[2]||"Dashboard regional";
 document.querySelectorAll("#nav button").forEach(b=>b.classList.toggle("active",b.dataset.page===id));
-try{await refresh();const html=({dashboard,calendario:calendar,evidencias:gallery,relatorios:reports}[id]?.()||evidenceForm(({murais:"mural",profissionais:"profissional",tempo:"tempo_de_casa",acoes:"outras"})[id]||"mural"));panel(html);setup();if(id==="murais")main.insertAdjacentHTML("beforeend",muralAdministration());setup();if(id==="evidencias")void loadGallery();}catch(e){panel(card('<div class="notice">'+enc(e.message)+'</div>'));}
+try{await refresh();const html=({dashboard,calendario:calendar,evidencias:gallery,relatorios:reports}[id]?.()||evidenceForm(({murais:"mural",profissionais:"profissional",tempo:"tempo_de_casa",acoes:"outras",campanhas:"outras"})[id]||"mural"));panel(html);setup();if(id==="murais"){main.insertAdjacentHTML("beforeend",muralAdministration());setup();}if(id==="evidencias")void loadGallery();}catch(e){panel(card('<div class="notice">'+enc(e.message)+'</div>'));}
 document.querySelector(".sidebar").classList.remove("open");
 }
 function setup(){
@@ -137,7 +138,7 @@ await open("calendario");notice("Ação cadastrada com sucesso.",true);
 }
 async function submitEvidence(event){
 event.preventDefault();const btn=byId("sendEvidence");btn.disabled=true;btn.textContent="Enviando...";
-const kind={murais:"mural",profissionais:"profissional",tempo:"tempo_de_casa",acoes:"outras"}[route];
+const kind={murais:"mural",profissionais:"profissional",tempo:"tempo_de_casa",acoes:"outras",campanhas:"outras"}[route];
 let evidenceId=null;
 try{
 const unitId=byId("unit").value, files=Array.from(byId("photos").files||[]);
