@@ -48,6 +48,8 @@ async function processAuthLink(){
   }
   const code=query.get("code");
   if(code){
+    const {data:{session:existing}}=await supabase.auth.getSession();
+    if(existing){history.replaceState(null,"",location.pathname);return;}
     const {error:exchangeError}=await supabase.auth.exchangeCodeForSession(code);
     history.replaceState(null,"",location.pathname);
     if(exchangeError)authErrorMessage="O link não pôde ser validado. Solicite um novo acesso.";
@@ -60,11 +62,12 @@ supabase.auth.onAuthStateChange((event)=>{
 });
 (async()=>{
 try{
+  const hadAuthCallback=/(?:access_token|refresh_token|token_hash|code|error_description)=/.test(location.search+location.hash);
   await processAuthLink();
   const {data:{session},error:sessionError}=await supabase.auth.getSession();
   if(sessionError)throw sessionError;
   if(session)await enter();
-  else showLogin(authErrorMessage||"Se você veio por um link mágico, ele não gerou uma sessão neste navegador. Verifique se o link foi aberto por completo e se não expirou.");
+  else showLogin(authErrorMessage||(hadAuthCallback?"Este link não criou uma sessão neste navegador. Ele pode ter expirado ou sido aberto parcialmente.":""));
 }catch(err){showProblem("Não foi possível concluir a autenticação. Atualize a página e tente novamente.");}
 finally{initializing=false;}
 })();
