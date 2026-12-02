@@ -26,3 +26,7 @@ Abra `index.html` no navegador, ou publique o repositório no Netlify (Build com
 
 ## Marca
 O monograma `GM` é temporário. Substituir pelo arquivo oficial após disponibilização e autorização de uso.
+
+
+## Publicação após regularização de créditos
+A aplicação é publicada automaticamente pelo Netlify a partir dos commits em `main`. O portal usa o Supabase V2 para autenticação; confira o status do deploy e teste o login antes de liberar os acessos.
