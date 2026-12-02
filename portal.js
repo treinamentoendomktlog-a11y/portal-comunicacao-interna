@@ -97,7 +97,7 @@ return head("Validação das evidências",admin?"Aprove ou solicite correção."
 async function open(id){
 route=id;title.textContent=sections.find(x=>x[0]===id)?.[2]||"Dashboard regional";
 document.querySelectorAll("#nav button").forEach(b=>b.classList.toggle("active",b.dataset.page===id));
-try{await refresh();const html=({dashboard,calendario,evidencias,relatorios}[id]?.()||evidenceForm(({murais:"mural",profissionais:"profissional",tempo:"tempo_de_casa",acoes:"outras"})[id]||"mural"));panel(html);setup();if(id==="evidencias")void loadGallery();}catch(e){panel(card('<div class="notice">'+enc(e.message)+'</div>'));}
+try{await refresh();const html=({dashboard,calendario:calendar,evidencias:gallery,relatorios:reports}[id]?.()||evidenceForm(({murais:"mural",profissionais:"profissional",tempo:"tempo_de_casa",acoes:"outras"})[id]||"mural"));panel(html);setup();if(id==="evidencias")void loadGallery();}catch(e){panel(card('<div class="notice">'+enc(e.message)+'</div>'));}
 document.querySelector(".sidebar").classList.remove("open");
 }
 function setup(){
