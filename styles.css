@@ -15,3 +15,5 @@
 .nav-icon{display:inline-block;min-width:22px;font-size:19px}
 .action-card{min-height:152px}.actions{align-items:stretch}
 @media(max-width:780px){.vertical-form .btn{width:100%}.auth-logout{padding:7px}.actions{grid-template-columns:1fr}}
+
+.evidence-image{width:100%;height:180px;object-fit:cover;border-radius:10px;display:block;background:#edf3fb}.evidence-image-info{display:flex;flex-direction:column;gap:5px;padding-top:12px;font-size:12px}.evidence-image-info small{color:var(--muted)}
