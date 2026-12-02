@@ -1,5 +1,5 @@
 import { createClient } from "https://esm.sh/@supabase/supabase-js@2";
-const supabase = createClient("https://cbleqvtysjnafrxiuijg.supabase.co", "sb_publishable_8W4Kmv3NC1FGmX2YbAbOwg__AYO4WL7", {auth:{autoRefreshToken:true,persistSession:true,detectSessionInUrl:true}});
+const supabase = createClient("https://cbleqvtysjnafrxiuiig.supabase.co", "sb_publishable_8W4Kmv3NC1FGmX2YbAbOwg__AYO4WL7", {auth:{autoRefreshToken:true,persistSession:true,detectSessionInUrl:true}});
 const screen=document.querySelector("#authScreen"),panel=document.querySelector("#authPanel"),shell=document.querySelector(".shell"),topProfile=document.querySelector(".avatar");
 let initializing=true;let currentUser=null;let portalLoaded=false;let authErrorMessage="";let recoveryMode=location.hash.includes("type=recovery")||location.hash.includes("type=invite")||location.search.includes("type=recovery");
 const escapeText=s=>String(s||"").replace(/[&<>"']/g,c=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]));
