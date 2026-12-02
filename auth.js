@@ -1,7 +1,7 @@
 import { createClient } from "https://esm.sh/@supabase/supabase-js@2";
 const supabase = createClient("https://qugxwtopsyhylcqrhizg.supabase.co", "sb_publishable_Hj0Ph6u2qJMLD4R66bnixw_8rUL5j7e", {auth:{autoRefreshToken:true,persistSession:true,detectSessionInUrl:true}});
 const screen=document.querySelector("#authScreen"),panel=document.querySelector("#authPanel"),shell=document.querySelector(".shell"),topProfile=document.querySelector(".avatar");
-let initializing=true;let currentUser=null;let portalLoaded=false;let recoveryMode=location.hash.includes("type=recovery")||location.hash.includes("type=invite")||location.search.includes("type=recovery");
+let initializing=true;let currentUser=null;let portalLoaded=false;let authErrorMessage="";let recoveryMode=location.hash.includes("type=recovery")||location.hash.includes("type=invite")||location.search.includes("type=recovery");
 const escapeText=s=>String(s||"").replace(/[&<>"']/g,c=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]));
 function feedback(msg,isError=false){const el=document.querySelector("#authMessage");if(el){el.textContent=msg;el.className="auth-message "+(isError?"error":"");}}
 function authForm(mode="login"){
@@ -15,7 +15,7 @@ if(mode==="login"){const {error}=await supabase.auth.signInWithPassword({email:d
 if(mode==="reset"){const {error}=await supabase.auth.resetPasswordForEmail(document.querySelector("#loginEmail").value.trim(),{redirectTo:location.origin+location.pathname});if(error)throw error;feedback("Se o e-mail estiver cadastrado, você receberá instruções para redefinir a senha.");}
 if(mode==="password"){const {error}=await supabase.auth.updateUser({password:document.querySelector("#loginPassword").value});if(error)throw error;recoveryMode=false;history.replaceState(null,"",location.pathname);await enter();}
 }catch(err){feedback(err.message||"Não foi possível concluir. Tente novamente.",true);}finally{button.disabled=false;}}}
-function showLogin(){shell.hidden=true;screen.hidden=false;currentUser=null;authForm("login");}
+function showLogin(message=""){shell.hidden=true;screen.hidden=false;currentUser=null;authForm("login");if(message||authErrorMessage)feedback(message||authErrorMessage,true);}
 function showProblem(message){shell.hidden=true;screen.hidden=false;panel.innerHTML='<h1>Acesso indisponível</h1><p class="auth-subtitle">'+escapeText(message)+'</p><button id="signOutProblem" class="auth-submit" type="button">Voltar ao login</button>';document.querySelector("#signOutProblem").onclick=async()=>{await supabase.auth.signOut();showLogin()};}
 async function enter(){
 const {data:{user},error:ue}=await supabase.auth.getUser();if(ue||!user){showLogin();return;}
@@ -32,5 +32,39 @@ let logout=document.querySelector("#logoutButton");if(!logout){logout=document.c
 logout.onclick=async()=>{await supabase.auth.signOut();showLogin();};
 if(!portalLoaded){portalLoaded=true;const script=document.createElement("script");script.src="app.js";document.body.append(script);}
 }
-supabase.auth.onAuthStateChange((event)=>{if(event==="PASSWORD_RECOVERY"){recoveryMode=true;screen.hidden=false;shell.hidden=true;authForm("password");}if(event==="SIGNED_OUT"&&!initializing)showLogin();});
-(async()=>{try{const {data:{session}}=await supabase.auth.getSession();if(session)await enter();else showLogin();}catch(err){showProblem("Não foi possível conectar ao servidor de autenticação. Atualize a página e tente novamente.");}finally{initializing=false;}})();
+async function processAuthLink(){
+  const query=new URLSearchParams(location.search);
+  const hash=new URLSearchParams(location.hash.replace(/^#/,""));
+  const error=query.get("error_description")||hash.get("error_description");
+  if(error){authErrorMessage="O link de acesso não pôde ser validado. Ele pode estar expirado ou já ter sido usado.";history.replaceState(null,"",location.pathname);return;}
+  const tokenHash=query.get("token_hash");
+  const type=query.get("type");
+  if(tokenHash&&["email","magiclink","recovery","invite","signup"].includes(type)){
+    const {error:verifyError}=await supabase.auth.verifyOtp({token_hash:tokenHash,type});
+    history.replaceState(null,"",location.pathname);
+    if(verifyError){authErrorMessage="Não foi possível validar este link. Solicite um novo link de acesso.";return;}
+    if(["recovery","invite"].includes(type))recoveryMode=true;
+    return;
+  }
+  const code=query.get("code");
+  if(code){
+    const {error:exchangeError}=await supabase.auth.exchangeCodeForSession(code);
+    history.replaceState(null,"",location.pathname);
+    if(exchangeError)authErrorMessage="O link não pôde ser validado. Solicite um novo acesso.";
+  }
+}
+supabase.auth.onAuthStateChange((event)=>{
+  if(event==="PASSWORD_RECOVERY"){recoveryMode=true;screen.hidden=false;shell.hidden=true;authForm("password");}
+  if(event==="SIGNED_IN"&&!initializing){setTimeout(()=>{void enter();},0);}
+  if(event==="SIGNED_OUT"&&!initializing)showLogin();
+});
+(async()=>{
+try{
+  await processAuthLink();
+  const {data:{session},error:sessionError}=await supabase.auth.getSession();
+  if(sessionError)throw sessionError;
+  if(session)await enter();
+  else showLogin(authErrorMessage||"Se você veio por um link mágico, ele não gerou uma sessão neste navegador. Verifique se o link foi aberto por completo e se não expirou.");
+}catch(err){showProblem("Não foi possível concluir a autenticação. Atualize a página e tente novamente.");}
+finally{initializing=false;}
+})();
