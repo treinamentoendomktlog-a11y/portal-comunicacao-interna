@@ -15,7 +15,7 @@ if(mode==="login"){const {error}=await supabase.auth.signInWithPassword({email:d
 if(mode==="reset"){const {error}=await supabase.auth.resetPasswordForEmail(document.querySelector("#loginEmail").value.trim(),{redirectTo:location.origin+location.pathname});if(error)throw error;feedback("Se o e-mail estiver cadastrado, você receberá instruções para redefinir a senha.");}
 if(mode==="password"){const {error}=await supabase.auth.updateUser({password:document.querySelector("#loginPassword").value});if(error)throw error;recoveryMode=false;history.replaceState(null,"",location.pathname);await enter();}
 }catch(err){feedback(err.message||"Não foi possível concluir. Tente novamente.",true);}finally{button.disabled=false;}}}
-function showLogin(message=""){shell.hidden=true;screen.hidden=false;currentUser=null;authForm("login");if(message||authErrorMessage)feedback(message||authErrorMessage,true);}
+function showLogin(message=""){window.portalSession=null;shell.hidden=true;screen.hidden=false;currentUser=null;authForm("login");if(message||authErrorMessage)feedback(message||authErrorMessage,true);}
 function showProblem(message){shell.hidden=true;screen.hidden=false;panel.innerHTML='<h1>Acesso indisponível</h1><p class="auth-subtitle">'+escapeText(message)+'</p><button id="signOutProblem" class="auth-submit" type="button">Voltar ao login</button>';document.querySelector("#signOutProblem").onclick=async()=>{await supabase.auth.signOut();showLogin()};}
 async function enter(){
 const {data:{user},error:ue}=await supabase.auth.getUser();if(ue||!user){showLogin();return;}
@@ -24,13 +24,14 @@ const {data:profile,error:pe}=await supabase.from("profiles").select("full_name,
 if(pe){showProblem("Não foi possível validar suas permissões. Verifique as políticas de acesso do banco de dados.");return;}
 if(!profile||!["admin","analyst"].includes(profile.role)){showProblem("Sua conta ainda não está vinculada a um perfil autorizado. Procure a administração.");return;}
 currentUser={...user,profile};
+window.portalSession={supabase,user,profile};
 screen.hidden=true;shell.hidden=false;
 topProfile.textContent=(profile.full_name||user.email).split(" ").slice(0,2).map(x=>x[0]?.toUpperCase()).join("");
 topProfile.title=profile.full_name;
 const badge=document.querySelector(".tag");badge.textContent=profile.role==="admin"?"Administradora • demonstração":"Analista • demonstração";
 let logout=document.querySelector("#logoutButton");if(!logout){logout=document.createElement("button");logout.id="logoutButton";logout.type="button";logout.className="auth-logout";logout.textContent="Sair";document.querySelector(".header-actions").append(logout);}
 logout.onclick=async()=>{await supabase.auth.signOut();showLogin();};
-if(!portalLoaded){portalLoaded=true;const script=document.createElement("script");script.src="app.js";document.body.append(script);}
+if(!portalLoaded){portalLoaded=true;const script=document.createElement("script");script.src="portal.js";document.body.append(script);}
 }
 async function processAuthLink(){
   const query=new URLSearchParams(location.search);
