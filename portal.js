@@ -71,6 +71,7 @@ const blocks=months.map((month,i)=>{
  const monthActions=yearActions.filter(a=>a.scheduled_month===i+1);
  return '<div class="calendar-month"><h3>'+enc(month)+'</h3>'+(monthActions.length?monthActions.map(a=>'<div class="calendar-event"><strong>'+enc(a.title)+'</strong><small>'+ (a.begins_on?'De '+readableDate(a.begins_on)+' até '+readableDate(a.ends_on||a.begins_on):'Dia a definir')+'</small></div>').join(''):'<p class="helper">Sem campanha institucional informada</p>')+'</div>';
 }).join('');
+const dateEditor=admin?head("Definir datas de campanhas","Quando as datas oficiais forem divulgadas, preencha os dias sem precisar criar uma nova ação.")+card('<form id="dateForm" class="vertical-form"><label for="editAction">Ação</label><select id="editAction" required><option value="">Selecione a ação</option>'+yearActions.map(a=>'<option value="'+enc(a.id)+'">'+enc(a.title)+' • '+months[a.scheduled_month-1]+'</option>').join('')+'</select>'+field("Data de início","editStart","date","required")+field("Data de término","editEnd","date","required")+field("Prazo de evidências (opcional)","editDeadline","date")+'<button type="submit" class="btn">Salvar datas</button></form>'):"";
 const editor=admin?head("Gerenciar calendário","Somente a administração regional pode cadastrar as ações. Você poderá definir os dias exatos posteriormente.")+card('<form id="actionForm" class="vertical-form">'+field("Nome da ação","actionTitle","text","required")+'<label for="category">Categoria</label><select id="category"><option value="calendario">Campanha institucional</option><option value="profissional">Dia do Profissional</option><option value="tempo_de_casa">Tempo de Casa</option><option value="outras">Ação interna</option><option value="mural">Mural</option></select><label for="actionYear">Ano</label><input id="actionYear" type="number" min="2026" max="2100" value="'+currentYear+'" required><label for="actionMonth">Mês</label><select id="actionMonth">'+months.map((m,i)=>'<option value="'+(i+1)+'">'+m+'</option>').join('')+'</select>'+field("Início (opcional)","start","date")+field("Término (opcional)","end","date")+field("Prazo de evidência (opcional)","deadline","date")+'<button class="btn" type="submit">Cadastrar ação</button></form>'):"";
 return head("Calendário de ações • "+currentYear,"17 ações institucionais previstas. Os dias exatos serão informados pela administração.")+'<div class="calendar-grid">'+blocks+'</div>'+card('<h3>Ações internas recorrentes</h3><p><strong>Atualização do mural:</strong> 1ª e 2ª quinzenas de cada mês, prazo de 3 dias corridos após a divulgação das informações.</p><p><strong>Tempo de Casa:</strong> mensal, com o mês inteiro para envio das evidências. Dados nominais em etapa posterior.</p>')+editor;
 }
@@ -125,6 +126,7 @@ document.querySelector(".sidebar").classList.remove("open");
 function setup(){
 const form=byId("evidenceForm");if(form)form.onsubmit=submitEvidence;
 const actionForm=byId("actionForm");if(actionForm)actionForm.onsubmit=submitAction;
+const dateForm=byId("dateForm");if(dateForm)dateForm.onsubmit=submitDates;
 const muralScheduleForm=byId("muralScheduleForm");if(muralScheduleForm)muralScheduleForm.onsubmit=submitMuralSchedule;
 document.querySelectorAll("[data-review]").forEach(b=>b.onclick=()=>review(b.dataset.review,b.dataset.status));
 }
@@ -135,6 +137,18 @@ if(payload.begins_on&&payload.ends_on&&payload.ends_on<payload.begins_on)return 
 const {error}=await db.from("actions").insert(payload);
 if(error)return notice("Não foi possível cadastrar: "+error.message);
 await open("calendario");notice("Ação cadastrada com sucesso.",true);
+}
+async function submitDates(event){
+event.preventDefault();if(!admin)return notice("Somente administradores podem alterar o calendário.");
+const id=byId("editAction").value,start=byId("editStart").value,end=byId("editEnd").value,deadline=byId("editDeadline").value||null;
+if(!id||!start||!end||end<start)return notice("Selecione uma ação e um período válido.");
+const a=actions.find(x=>x.id===id);
+if(!a)return notice("Ação não encontrada.");
+if(start.slice(0,4)!==String(a.scheduled_year)||Number(start.slice(5,7))!==a.scheduled_month)
+ return notice("A data inicial precisa estar no mês e ano planejados.");
+const {error}=await db.from("actions").update({begins_on:start,ends_on:end,deadline}).eq("id",id);
+if(error)return notice("Não foi possível salvar as datas: "+error.message);
+await open("calendario");notice("Datas da campanha atualizadas.",true);
 }
 async function submitEvidence(event){
 event.preventDefault();const btn=byId("sendEvidence");btn.disabled=true;btn.textContent="Enviando...";
