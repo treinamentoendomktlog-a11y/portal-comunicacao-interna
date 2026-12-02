@@ -66,7 +66,29 @@ const editor=admin?head("Cadastrar ação","Somente a administração regional p
 return head("Calendário de ações","Campanhas planejadas e prazos definidos pela administração.")+'<div class="actions">'+rendered+'</div>'+editor;
 }
 function gallery(){
-return head("Galeria de evidências","Fotos privadas, acessíveis apenas às pessoas autorizadas.")+list(records)+card('<p class="helper">Para consultar as fotos, selecione uma evidência cadastrada. A visualização detalhada será ampliada na próxima versão.</p>');
+return head("Galeria de evidências","Fotos privadas, acessíveis apenas às pessoas autorizadas.")+'<div id="galleryPhotos" class="actions"><div class="empty">Carregando fotografias autorizadas…</div></div>';
+}
+async function loadGallery(){
+const target=byId("galleryPhotos");if(!target)return;
+const ids=records.map(r=>r.id);
+if(!ids.length){target.innerHTML='<div class="empty">Nenhuma evidência registrada ainda.</div>';return;}
+const {data:photos,error}=await db.from("evidence_photos").select("evidence_id,storage_path").in("evidence_id",ids);
+if(error){target.innerHTML='<div class="notice">Não foi possível carregar as fotos: '+enc(error.message)+'</div>';return;}
+const list=photos||[];
+if(!list.length){target.innerHTML='<div class="empty">Nenhuma fotografia disponível ainda.</div>';return;}
+target.innerHTML="";
+for(const photo of list.slice(0,90)){
+  const r=records.find(x=>x.id===photo.evidence_id);if(!r)continue;
+  const {data:signed,error:signError}=await db.storage.from("portal-evidencias").createSignedUrl(photo.storage_path,300);
+  if(signError||!signed?.signedUrl)continue;
+  const container=document.createElement("article");container.className="action-card";
+  const img=document.createElement("img");img.className="evidence-image";img.loading="lazy";img.alt="Evidência fotográfica da unidade "+unitName(r.unit_id);img.src=signed.signedUrl;
+  const info=document.createElement("div");info.className="evidence-image-info";
+  const name=document.createElement("strong");name.textContent=unitName(r.unit_id)+" • "+r.performed_on;
+  const state=document.createElement("small");state.textContent=statusText[r.status]||r.status;
+  info.append(name,state);container.append(img,info);target.append(container);
+}
+if(!target.children.length)target.innerHTML='<div class="empty">Não foi possível abrir as fotografias neste momento.</div>';
 }
 function reports(){
 const rows=records.filter(r=>r.status==="pendente");
@@ -75,7 +97,7 @@ return head("Validação das evidências",admin?"Aprove ou solicite correção."
 async function open(id){
 route=id;title.textContent=sections.find(x=>x[0]===id)?.[2]||"Dashboard regional";
 document.querySelectorAll("#nav button").forEach(b=>b.classList.toggle("active",b.dataset.page===id));
-try{await refresh();const html=({dashboard,calendario,evidencias,relatorios}[id]?.()||evidenceForm(({murais:"mural",profissionais:"profissional",tempo:"tempo_de_casa",acoes:"outras"})[id]||"mural"));panel(html);setup();}catch(e){panel(card('<div class="notice">'+enc(e.message)+'</div>'));}
+try{await refresh();const html=({dashboard,calendario,evidencias,relatorios}[id]?.()||evidenceForm(({murais:"mural",profissionais:"profissional",tempo:"tempo_de_casa",acoes:"outras"})[id]||"mural"));panel(html);setup();if(id==="evidencias")void loadGallery();}catch(e){panel(card('<div class="notice">'+enc(e.message)+'</div>'));}
 document.querySelector(".sidebar").classList.remove("open");
 }
 function setup(){
