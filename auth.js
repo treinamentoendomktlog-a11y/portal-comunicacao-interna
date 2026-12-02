@@ -21,7 +21,7 @@ async function enter(){
 const {data:{user},error:ue}=await supabase.auth.getUser();if(ue||!user){showLogin();return;}
 if(recoveryMode){shell.hidden=true;screen.hidden=false;authForm("password");return;}
 const {data:profile,error:pe}=await supabase.from("profiles").select("full_name,role").eq("user_id",user.id).maybeSingle();
-if(pe){showProblem("Não foi possível validar suas permissões. Verifique as políticas de acesso do banco de dados.");return;}
+if(pe){console.error("Falha na consulta do perfil:",{code:pe.code,message:pe.message});showProblem("Falha na consulta do perfil (código: "+(pe.code||"desconhecido")+"). "+(pe.code==="42P17"?"A política de acesso está criando uma referência circular.":pe.code==="42501"?"O banco bloqueou a leitura por falta de permissão.":"Precisamos conferir as permissões de acesso e a conexão do projeto."));return;}
 if(!profile||!["admin","analyst"].includes(profile.role)){showProblem("Sua conta ainda não está vinculada a um perfil autorizado. Procure a administração.");return;}
 currentUser={...user,profile};
 window.portalSession={supabase,user,profile};
