@@ -49,7 +49,7 @@ function dashboard(){
 const n=key=>records.filter(r=>r.kind===key).length;
 const pending=records.filter(r=>r.status==="pendente").length;
 const cards=[["▤","Murais registrados",n("mural")],["▦","Ações cadastradas",actions.length],["◆","Tempo de Casa",n("tempo_de_casa")],["◷","Aguardando aprovação",pending]];
-return '<div class="hero"><div><p class="eyebrow" style="color:#bcd6ff">BEM-VINDAS AO PORTAL</p><h2>Conexão, reconhecimento e resultados.</h2><p>Registre as ações e acompanhe as evidências de Comunicação Interna.</p></div><div class="orb">✦</div></div>'+
+return '<div class="hero"><div><p class="eyebrow" style="color:#bcd6ff">BEM-VINDAS AO PORTAL</p><h2>Pessoas que conectam. Ações que transformam.</h2><p>Um espaço para valorizar conquistas, acompanhar nossas ações e dar visibilidade ao trabalho de cada unidade.</p></div><div class="orb">✦</div></div>'+
 '<div class="grid four">'+cards.map(c=>card('<div class="metric-card"><span class="symbol">'+c[0]+'</span><p class="muted">'+c[1]+'</p><div class="metric">'+c[2]+'</div><small>Dados do portal</small></div>')).join("")+'</div>'+
 head("Últimas entregas",admin?"Visão de todas as unidades":"Registros das suas unidades")+list(records.slice(0,8));
 }
