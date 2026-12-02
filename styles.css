@@ -17,3 +17,12 @@
 @media(max-width:780px){.vertical-form .btn{width:100%}.auth-logout{padding:7px}.actions{grid-template-columns:1fr}}
 
 .evidence-image{width:100%;height:180px;object-fit:cover;border-radius:10px;display:block;background:#edf3fb}.evidence-image-info{display:flex;flex-direction:column;gap:5px;padding-top:12px;font-size:12px}.evidence-image-info small{color:var(--muted)}
+
+/* Calendário anual e controle de prazo dos murais */
+.calendar-grid{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:16px;margin:18px 0 24px}
+.calendar-month{background:#fff;border:1px solid #e6ecf5;border-radius:16px;padding:20px;min-height:158px;box-shadow:0 8px 22px #132f5208}
+.calendar-month h3{font-size:17px;margin:0 0 16px;color:#173b74}
+.calendar-event{border-left:3px solid #f12333;padding:4px 0 6px 12px;margin-bottom:13px;display:flex;flex-direction:column;gap:4px}
+.calendar-event strong{font-size:13px;color:#1c3152}.calendar-event small{font-size:11px;color:#61718a}
+@media(max-width:1100px){.calendar-grid{grid-template-columns:repeat(2,minmax(0,1fr))}}
+@media(max-width:650px){.calendar-grid{grid-template-columns:1fr}}
