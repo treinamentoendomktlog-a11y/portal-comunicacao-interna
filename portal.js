@@ -21,6 +21,7 @@ let units=[],records=[],actions=[],cycles=[],myUnitIds=[],route="dashboard",sele
 let teamTimer=null, professionalTimer=null;
 let regionalProfiles=[],regionalAssignments=[],unitCancellations=[],meetings=[],attendance=[],managementReady=false,managementError="";
 let managementActionId="",meetingSelectedId="";
+let upcomingMeetings=[];
 const teamNames=["Luciana","Aline","Lilibete","Yasmin","Gustavo","Ana","Larissa","Kerolainy","Natanael","Karla","Anne","Lívia"];
 const months=["Janeiro","Fevereiro","Março","Abril","Maio","Junho","Julho","Agosto","Setembro","Outubro","Novembro","Dezembro"];
 const readableDate=d=>d?d.split("-").reverse().join("/"):"Data a definir";
@@ -55,6 +56,10 @@ if(e.error&&/review_reason/i.test(e.error.message||"")){
 }
 if(u.error||a.error||e.error||p.error||c.error)throw new Error("Não foi possível carregar os dados do portal. Verifique a conexão e a configuração do Supabase.");
 units=u.data||[];actions=a.data||[];records=e.data||[];cycles=c.data||[];myUnitIds=(p.data||[]).map(x=>x.unit_id);
+if(route==="dashboard"){
+ const upcoming=await db.from("team_meetings").select("id,title,meeting_date,meeting_time").gte("meeting_date",today()).order("meeting_date",{ascending:true}).limit(3);
+ upcomingMeetings=upcoming.error?[]:(upcoming.data||[]);
+}
 if(["calendario","profissionais","acoes"].includes(route)){
  const cancelled=await db.from("action_unit_cancellations").select("action_id,unit_id,reason");
  if(!cancelled.error)unitCancellations=cancelled.data||[];
@@ -76,12 +81,23 @@ if(admin&&["gestao","reunioes"].includes(route)){
 }
 }
 function head(t,s){return '<div class="section-head"><div><h2>'+t+'</h2>'+(s?'<p class="helper">'+s+'</p>':"")+'</div></div>';}
+function meetingReminder(){
+ if(!upcomingMeetings.length)return "";
+ const todayStr=today();
+ return '<div class="upcoming-meetings"><div class="meeting-reminder-heading"><div><span class="reminder-eyebrow">AGENDA DO TIME</span><h3>Próximas reuniões</h3><p>Confira os próximos encontros de alinhamento.</p></div><span class="reminder-calendar">◷</span></div><div class="meeting-reminder-list">'+
+ upcomingMeetings.map(m=>{
+  const days=Math.round((Date.parse(m.meeting_date+"T12:00:00")-Date.parse(todayStr+"T12:00:00"))/86400000);
+  const when=days===0?"Hoje":days===1?"Amanhã":"Em "+days+" dias";
+  return '<div class="meeting-reminder-entry"><div class="meeting-reminder-date"><strong>'+enc(m.meeting_date.slice(8,10))+'</strong><span>'+enc(months[Number(m.meeting_date.slice(5,7))-1]?.slice(0,3)||"")+'</span></div><div class="meeting-reminder-info"><strong>'+enc(m.title)+'</strong><span>'+enc(readableDate(m.meeting_date))+(m.meeting_time?" • "+enc(m.meeting_time.slice(0,5)):"")+'</span></div><span class="meeting-reminder-time">'+enc(when)+'</span></div>';
+ }).join("")+'</div></div>';
+}
 function dashboard(){
 const n=key=>records.filter(r=>r.kind===key).length;
 const pending=records.filter(r=>r.status==="pendente").length;
 const cards=[["▤","Murais registrados",n("mural")],["▦","Ações cadastradas",actions.length],["◆","Tempo de Casa",n("tempo_de_casa")],["◷","Aguardando aprovação",pending]];
 return '<div class="hero"><div><p class="eyebrow" style="color:#bcd6ff">BEM-VINDAS AO PORTAL</p><h2>Pessoas que conectam. Ações que transformam.</h2><p>Um espaço para valorizar conquistas, acompanhar nossas ações e dar visibilidade ao trabalho de cada unidade.</p></div><div class="team-showcase" aria-label="Nosso time de Comunicação Interna"><div class="team-topline"><span>NOSSO TIME</span><div class="team-controls"><button type="button" id="teamPrev" aria-label="Fotos anteriores">‹</button><button type="button" id="teamNext" aria-label="Próximas fotos">›</button></div></div><div id="teamCarousel" class="team-cards" aria-live="off"></div><div id="teamDots" class="team-dots" aria-hidden="true"></div></div></div>'+
 '<div class="grid four">'+cards.map(c=>card('<div class="metric-card"><span class="symbol">'+c[0]+'</span><p class="muted">'+c[1]+'</p><div class="metric">'+c[2]+'</div><small>Dados do portal</small></div>')).join("")+'</div>'+
+meetingReminder()+
 head("Últimas entregas",admin?"Visão de todas as unidades":"Registros das suas unidades")+list(records.slice(0,8));
 }
 async function startTeamShowcase(){
