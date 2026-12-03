@@ -253,6 +253,132 @@ if(!target.children.length)target.innerHTML='<div class="empty">Não foi possív
 }
 
 const evidenceTitle=r=>({mural:"Mural • "+r.fortnight+"ª quinzena",profissional:r.professional_category||"Dia do Profissional",tempo_de_casa:"Tempo de Casa • "+(r.recognized_years||"")+" anos",outras:actions.find(a=>a.id===r.action_id)?.title||"Ação interna"})[r.kind]||"Ação";
+
+function setup8Notice(){
+ return card('<h3>Ativação das ferramentas de gestão</h3><p class="helper">A área administrativa está preparada, mas as tabelas ainda não estão disponíveis neste projeto. Execute a Etapa 8 no SQL Editor do Supabase V2 e atualize o portal.</p>');
+}
+function management(){
+ if(!admin)return card('<p>Acesso reservado à administração regional.</p>');
+ if(!managementReady)return head("Gestão regional","Acompanhamento exclusivo da administração.")+setup8Notice();
+ const year=actions.filter(a=>a.category==="calendario"&&a.scheduled_year===currentYear);
+ const all=actions.filter(a=>["calendario","profissional","outras"].includes(a.category));
+ const target=all.find(a=>a.id===managementActionId)||year[0]||all[0];
+ if(target)managementActionId=target.id;
+ const active=target&&!target.cancelled_at;
+ const currentUnits=units.filter(u=>regionalAssignments.some(p=>p.unit_id===u.id&&regionalProfiles.some(x=>x.user_id===p.user_id&&x.role==="analyst")));
+ const totals={done:0,pending:0,correction:0,missing:0,cancelled:0};
+ const rows=currentUnits.map(u=>{
+  const cancelled=target?.cancelled_at||unitCancellations.some(x=>x.action_id===target?.id&&x.unit_id===u.id);
+  const ev=records.filter(r=>r.unit_id===u.id&&r.action_id===target?.id);
+  const state=cancelled?"cancelled":ev.some(r=>r.status==="aprovado")?"done":ev.some(r=>r.status==="pendente")?"pending":ev.some(r=>r.status==="correcao")?"correction":"missing";
+  totals[state]++;
+  const assignees=regionalAssignments.filter(x=>x.unit_id===u.id).map(x=>regionalProfiles.find(p=>p.user_id===x.user_id)?.full_name).filter(Boolean);
+  const labels={cancelled:"Cancelada",done:"Aprovada",pending:"Enviada • em análise",correction:"Correção solicitada",missing:"Sem evidência"};
+  return {u,state,label:labels[state],assignees};
+ });
+ const rate=rows.length?Math.round(100*totals.done/Math.max(1,rows.length-totals.cancelled)):0;
+ const selector='<label for="managementAction">Selecione a ação ou homenagem</label><select id="managementAction">'+
+ all.sort((a,b)=>(a.scheduled_year||0)-(b.scheduled_year||0)||(a.scheduled_month||0)-(b.scheduled_month||0)||a.title.localeCompare(b.title))
+ .map(a=>'<option value="'+enc(a.id)+'" '+(a.id===target?.id?"selected":"")+'>'+enc(a.title)+' • '+enc(a.scheduled_year||"")+" / "+enc(months[(a.scheduled_month||1)-1])+'</option>').join("")+'</select>';
+ const summary='<div class="management-metrics">'+[
+ ["Aprovadas",totals.done],["Em análise",totals.pending],["Correção solicitada",totals.correction],["Sem evidência",totals.missing],["Canceladas",totals.cancelled]
+ ].map(x=>'<div class="management-metric"><small>'+x[0]+'</small><strong>'+x[1]+'</strong></div>').join("")+'</div>';
+ const cancellation=target?card('<h3>Administrar cancelamento</h3><p class="helper">O cancelamento não apaga os envios já realizados. Use a opção geral somente quando a ação não ocorrer em nenhuma unidade.</p>'+
+ (target.cancelled_at?'<p class="review-feedback"><strong>Ação cancelada:</strong> '+enc(target.cancellation_reason||"Motivo não informado")+'</p><button type="button" class="mini-button" id="restoreAction">Reativar ação</button>':
+ '<form id="cancelActionForm" class="vertical-form"><label for="cancelReason">Motivo para cancelar a ação inteira</label><textarea id="cancelReason" required rows="2" maxlength="1500" placeholder="Ex.: campanha suspensa pela gerência"></textarea><button type="submit" class="btn review-return">Cancelar ação para todas as filiais</button></form>'))+
+ card('<h3>Cancelamento somente em uma filial</h3><p class="helper">Uma unidade pode ter a ação cancelada sem afetar as demais.</p><form id="cancelUnitForm" class="vertical-form">'+
+ '<label for="cancelUnit">Unidade</label><select id="cancelUnit" required>'+currentUnits.map(u=>'<option value="'+enc(u.id)+'">'+enc(u.code)+'</option>').join("")+'</select>'+
+ '<label for="cancelUnitReason">Motivo</label><textarea id="cancelUnitReason" rows="2" maxlength="1500" required></textarea>'+
+ '<button type="submit" class="btn">Registrar cancelamento da unidade</button></form>'):"";
+ const table=rows.length?'<div class="table-scroll"><table class="rows"><thead><tr><th>Filial</th><th>Responsável(is)</th><th>Situação</th><th>Controle</th></tr></thead><tbody>'+
+ rows.map(x=>'<tr><td>'+enc(x.u.code)+'</td><td>'+enc(x.assignees.join(", ")||"Sem analista vinculada")+'</td><td><span class="management-status management-"+x.state+'">'+enc(x.label)+'</span></td><td>'+
+ (unitCancellations.some(c=>c.action_id===target?.id&&c.unit_id===x.u.id)?'<button type="button" class="mini-button" data-restore-unit="'+enc(x.u.id)+'">Reativar nesta filial</button>':"—")+'</td></tr>').join("")+'</tbody></table></div>':
+ '<p class="helper">Nenhuma filial vinculada a uma analista foi encontrada.</p>';
+ return head("Painel de acompanhamento • "+currentYear,"Veja quais filiais enviaram evidências e quais precisam de acompanhamento. Sem evidência não significa necessariamente que a ação não aconteceu.")+
+ card('<div class="vertical-form">'+selector+'</div>')+
+ (target?'<p class="helper">'+(target.cancelled_at?"Esta ação foi cancelada para todas as filiais.":"Taxa de aprovação entre filiais não canceladas: "+rate+"%.")+'</p>':"")+
+ summary+card('<h3>Situação por filial • '+enc(target?.title||"")+'</h3>'+table)+cancellation;
+}
+async function cancelAction(event){
+ event.preventDefault();if(!admin||!managementActionId)return;
+ const reason=byId("cancelReason")?.value.trim();
+ if(!reason)return notice("Informe o motivo do cancelamento.");
+ if(!confirm("Cancelar esta ação em todas as filiais? As evidências permanecerão no histórico."))return;
+ const {error}=await db.from("actions").update({cancelled_at:new Date().toISOString(),cancelled_by:user.id,cancellation_reason:reason}).eq("id",managementActionId);
+ if(error)return notice("Falha ao cancelar ação: "+error.message);
+ await open("gestao");notice("Ação cancelada. Os registros anteriores foram preservados.",true);
+}
+async function restoreAction(){
+ if(!admin||!managementActionId||!confirm("Reativar esta ação em todas as filiais?"))return;
+ const {error}=await db.from("actions").update({cancelled_at:null,cancelled_by:null,cancellation_reason:null}).eq("id",managementActionId);
+ if(error)return notice("Falha ao reativar: "+error.message);
+ await open("gestao");notice("Ação reativada.",true);
+}
+async function cancelUnit(event){
+ event.preventDefault();if(!admin||!managementActionId)return;
+ const unit=byId("cancelUnit").value,reason=byId("cancelUnitReason").value.trim();
+ if(!unit||!reason)return notice("Selecione a unidade e descreva o motivo.");
+ const {error}=await db.from("action_unit_cancellations").upsert({action_id:managementActionId,unit_id:unit,reason,cancelled_by:user.id,cancelled_at:new Date().toISOString()},{onConflict:"action_id,unit_id"});
+ if(error)return notice("Falha ao registrar cancelamento: "+error.message);
+ await open("gestao");notice("Cancelamento registrado apenas para a filial selecionada.",true);
+}
+async function restoreUnit(unit){
+ if(!admin||!managementActionId||!confirm("Reativar a ação nesta filial?"))return;
+ const {error}=await db.from("action_unit_cancellations").delete().eq("action_id",managementActionId).eq("unit_id",unit);
+ if(error)return notice("Falha ao reativar filial: "+error.message);
+ await open("gestao");notice("Filial reativada.",true);
+}
+function meetingsPage(){
+ if(!admin)return card('<p>Acesso reservado à administração regional.</p>');
+ if(!managementReady)return head("Reuniões mensais","Controle de presença exclusivo da administração.")+setup8Notice();
+ const analysts=regionalProfiles.filter(p=>p.role==="analyst");
+ const current=meetings.find(m=>m.id===meetingSelectedId)||meetings[0];
+ if(current)meetingSelectedId=current.id;
+ const items=meetings.map(m=>'<button type="button" class="meeting-choice '+(m.id===current?.id?"selected":"")+'" data-meeting="'+enc(m.id)+'"><strong>'+enc(m.title)+'</strong><small>'+readableDate(m.meeting_date)+(m.meeting_time?" • "+m.meeting_time.slice(0,5):"")+'</small></button>').join("");
+ const counts={presente:0,ausente:0,justificada:0};
+ const attendanceRows=current?analysts.map(p=>{
+  const a=attendance.find(x=>x.meeting_id===current.id&&x.user_id===p.user_id);
+  if(a&&counts[a.status]!==undefined)counts[a.status]++;
+  return '<tr><td>'+enc(p.full_name)+'</td><td><select data-attendance="'+enc(p.user_id)+'"><option value="" '+(!a?"selected":"")+'>Não informado</option>'+
+  [["presente","Presente"],["ausente","Ausente"],["justificada","Ausência justificada"]].map(x=>'<option value="'+x[0]+'" '+(a?.status===x[0]?"selected":"")+'>'+x[1]+'</option>').join("")+
+  '</select></td><td><input type="text" data-attendance-note="'+enc(p.user_id)+'" maxlength="300" value="'+enc(a?.notes||"")+'" placeholder="Observação opcional"></td></tr>';
+ }).join(""):"";
+ return head("Reuniões mensais","Registre data, pauta e presença de cada analista. Apenas a administração acessa esta aba.")+
+ card('<h3>Agendar ou registrar reunião</h3><form id="meetingForm" class="vertical-form">'+
+ field("Título da reunião","meetingTitle","text",'required maxlength="150" placeholder="Ex.: Alinhamento mensal de Endomarketing"')+
+ field("Data","meetingDate","date",'required value="'+today()+'"')+
+ field("Horário (opcional)","meetingTime","time")+
+ '<label for="meetingNotes">Pauta / observações</label><textarea id="meetingNotes" rows="3" placeholder="Assuntos tratados, encaminhamentos..."></textarea><button class="btn" type="submit">Salvar reunião</button></form>')+
+ head("Reuniões registradas","Selecione uma reunião para lançar a lista de presença.")+
+ card('<div class="meeting-list">'+(items||'<p class="helper">Nenhuma reunião cadastrada ainda.</p>')+'</div>')+
+ (current?card('<h3>Lista de presença • '+enc(current.title)+'</h3><p class="helper">'+readableDate(current.meeting_date)+
+ (current.notes?'<br> Pauta: '+enc(current.notes):"")+'</p><div class="meeting-counts"><span>Presentes: <b>'+counts.presente+'</b></span><span>Ausentes: <b>'+counts.ausente+'</b></span><span>Justificadas: <b>'+counts.justificada+'</b></span></div>'+
+ '<form id="attendanceForm"><div class="table-scroll"><table class="rows"><thead><tr><th>Analista</th><th>Presença</th><th>Observações</th></tr></thead><tbody>'+attendanceRows+'</tbody></table></div><button class="btn meeting-save" type="submit">Salvar lista de presença</button></form>'):
+ '');
+}
+async function saveMeeting(event){
+ event.preventDefault();if(!admin)return;
+ const payload={title:byId("meetingTitle").value.trim(),meeting_date:byId("meetingDate").value,meeting_time:byId("meetingTime").value||null,notes:byId("meetingNotes").value.trim()||null,created_by:user.id};
+ if(!payload.title||!payload.meeting_date)return notice("Informe título e data da reunião.");
+ const {data,error}=await db.from("team_meetings").insert(payload).select("id").single();
+ if(error)return notice("Não foi possível registrar a reunião: "+error.message);
+ meetingSelectedId=data.id;await open("reunioes");notice("Reunião cadastrada. Registre as presenças abaixo.",true);
+}
+async function saveAttendance(event){
+ event.preventDefault();if(!admin||!meetingSelectedId)return;
+ const selects=Array.from(document.querySelectorAll("[data-attendance]"));
+ const updated=selects.filter(el=>el.value).map(el=>({meeting_id:meetingSelectedId,user_id:el.dataset.attendance,status:el.value,notes:document.querySelector('[data-attendance-note="'+el.dataset.attendance+'"]')?.value.trim()||null,updated_at:new Date().toISOString()}));
+ const cleared=selects.filter(el=>!el.value).map(el=>el.dataset.attendance);
+ if(updated.length){
+  const {error}=await db.from("meeting_attendance").upsert(updated,{onConflict:"meeting_id,user_id"});
+  if(error)return notice("Não foi possível salvar as presenças: "+error.message);
+ }
+ if(cleared.length){
+  const {error}=await db.from("meeting_attendance").delete().eq("meeting_id",meetingSelectedId).in("user_id",cleared);
+  if(error)return notice("Algumas alterações não foram concluídas: "+error.message);
+ }
+ await open("reunioes");notice("Lista de presença atualizada com sucesso.",true);
+}
 function reports(){
  const pending=records.filter(r=>r.status==="pendente");
  const reviewed=records.filter(r=>r.status!=="pendente");
