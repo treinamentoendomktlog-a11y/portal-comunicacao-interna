@@ -39,7 +39,7 @@ async function refresh(){
 const [u,a,e,p,c]=await Promise.all([
 db.from("units").select("id,code").order("code"),
 db.from("actions").select("id,title,category,begins_on,ends_on,deadline,scheduled_year,scheduled_month").order("scheduled_month",{ascending:true}),
-db.from("evidence").select("id,action_id,unit_id,author_id,kind,performed_on,reference_month,fortnight,professional_category,recognized_years,participants,notes,status,created_at").order("created_at",{ascending:false}).limit(500),
+db.from("evidence").select("id,action_id,unit_id,author_id,kind,performed_on,reference_month,fortnight,professional_category,recognized_years,participants,notes,status,review_reason,created_at").order("created_at",{ascending:false}).limit(500),
 db.from("profile_units").select("unit_id").eq("user_id",user.id),
 db.from("mural_cycles").select("id,reference_month,fortnight,published_on,deadline,note").order("reference_month",{ascending:false})
 ]);
@@ -211,9 +211,60 @@ for(const photo of list.slice(0,90)){
 }
 if(!target.children.length)target.innerHTML='<div class="empty">Não foi possível abrir as fotografias neste momento.</div>';
 }
+
+const evidenceTitle=r=>({mural:"Mural • "+r.fortnight+"ª quinzena",profissional:r.professional_category||"Dia do Profissional",tempo_de_casa:"Tempo de Casa • "+(r.recognized_years||"")+" anos",outras:"Ação interna"})[r.kind]||"Ação";
 function reports(){
-const rows=records.filter(r=>r.status==="pendente");
-return head("Validação das evidências",admin?"Aprove ou solicite correção.":"Acompanhe o andamento das suas entregas.")+list(admin?rows:records,admin);
+ const pending=records.filter(r=>r.status==="pendente");
+ const reviewed=records.filter(r=>r.status!=="pendente");
+ if(admin){
+  const rows=arr=>arr.map(r=>'<article class="review-entry"><div><strong>'+enc(evidenceTitle(r))+'</strong><p>'+enc(unitName(r.unit_id))+' • '+readableDate(r.performed_on)+'</p>'+pill(r.status)+'</div><button type="button" class="mini-button" data-detail="'+enc(r.id)+'">Ver solicitação</button></article>').join("");
+  return head("Validação das evidências","Abra cada solicitação para conferir as informações e fotografias antes de decidir.")+
+   card('<h3>Aguardando sua análise ('+pending.length+')</h3>'+(pending.length?rows(pending):'<div class="empty">Nenhuma evidência aguardando aprovação.</div>'))+
+   head("Histórico de validações","Consulte também as solicitações aprovadas ou devolvidas.")+
+   card(reviewed.length?rows(reviewed):'<div class="empty">Nenhuma validação concluída ainda.</div>')+
+   '<section id="reviewDetails" class="review-details" aria-live="polite"></section>';
+ }
+ return head("Minhas entregas","Acompanhe o andamento e veja o motivo de eventuais correções.")+
+ card(records.length?records.map(r=>'<article class="review-entry"><div><strong>'+enc(evidenceTitle(r))+'</strong><p>'+enc(unitName(r.unit_id))+' • '+readableDate(r.performed_on)+'</p>'+pill(r.status)+
+ (r.status==="correcao"?'<p class="review-feedback"><strong>Motivo da correção:</strong> '+enc(r.review_reason||"A administração não registrou um motivo nesta solicitação anterior.")+'</p>':"")+'</div><button type="button" class="mini-button" data-detail="'+enc(r.id)+'">Ver detalhes</button></article>').join(""):'<div class="empty">Nenhuma evidência registrada ainda.</div>')+
+ '<section id="reviewDetails" class="review-details" aria-live="polite"></section>';
+}
+async function openEvidenceDetails(id){
+ const r=records.find(x=>x.id===id);
+ const host=byId("reviewDetails");
+ if(!r||!host)return;
+ host.innerHTML='<div class="review-panel"><p>Carregando solicitação e fotografias…</p></div>';
+ host.scrollIntoView({block:"nearest",behavior:"smooth"});
+ const prof=admin?await db.from("profiles").select("full_name").eq("user_id",r.author_id).maybeSingle():null;
+ const author=admin?(prof?.data?.full_name||"Colaborador(a)"):"Minha solicitação";
+ let photosMarkup="";
+ const {data:photos,error:photoError}=await db.from("evidence_photos").select("storage_path").eq("evidence_id",r.id).limit(10);
+ if(photoError)photosMarkup='<p class="review-feedback">Não foi possível consultar as fotografias: '+enc(photoError.message)+'</p>';
+ else if(!photos?.length)photosMarkup='<p class="helper">Não há fotografias vinculadas a esta solicitação.</p>';
+ else{
+  const thumbs=await Promise.all(photos.map(async p=>{
+   const {data,error}=await db.storage.from("portal-evidencias").createSignedUrl(p.storage_path,300);
+   return !error&&data?.signedUrl?'<a href="'+enc(data.signedUrl)+'" target="_blank" rel="noopener noreferrer"><img loading="lazy" src="'+enc(data.signedUrl)+'" alt="Foto da evidência da unidade '+enc(unitName(r.unit_id))+'"></a>':"";
+  }));
+  photosMarkup='<div class="review-photos">'+thumbs.join("")+'</div>';
+  if(!thumbs.some(Boolean))photosMarkup='<p class="review-feedback">Não foi possível abrir as fotografias. Confira as permissões do armazenamento.</p>';
+ }
+ if(!byId("reviewDetails")||route!=="relatorios")return;
+ host.innerHTML='<div class="review-panel"><div class="review-panel-top"><h3>'+enc(evidenceTitle(r))+'</h3><button type="button" class="mini-button muted-button" id="closeReview">Fechar</button></div>'+
+ '<div class="review-meta"><p><strong>Unidade:</strong> '+enc(unitName(r.unit_id))+'</p><p><strong>Enviado por:</strong> '+enc(author)+'</p><p><strong>Realização:</strong> '+readableDate(r.performed_on)+'</p><p><strong>Status:</strong> '+pill(r.status)+'</p>'+
+ (r.participants!=null?'<p><strong>Participantes:</strong> '+r.participants+'</p>':"")+
+ (r.reference_month?'<p><strong>Mês de referência:</strong> '+readableDate(r.reference_month)+'</p>':"")+
+ (r.notes?'<p class="review-notes"><strong>Observações:</strong> '+enc(r.notes)+'</p>':"")+'</div>'+
+ '<h4>Fotografias enviadas</h4>'+photosMarkup+
+ (r.status==="correcao"?'<p class="review-feedback"><strong>Motivo da correção:</strong> '+enc(r.review_reason||"Motivo não informado na avaliação anterior.")+'</p>':"")+
+ (admin&&r.status==="pendente"?'<div class="review-actions"><button type="button" class="btn" id="approveReview">Aprovar solicitação</button>'+
+ '<label for="reviewReason">Motivo para solicitar correção</label><textarea id="reviewReason" maxlength="2000" rows="4" placeholder="Explique o que precisa ser ajustado (obrigatório para devolver)"></textarea>'+
+ '<button type="button" class="btn review-return" id="returnReview">Solicitar correção</button></div>':"")+'</div>';
+ byId("closeReview").onclick=()=>{host.innerHTML="";};
+ if(admin&&r.status==="pendente"){
+  byId("approveReview").onclick=()=>review(r.id,"aprovado","");
+  byId("returnReview").onclick=()=>review(r.id,"correcao",byId("reviewReason").value);
+ }
 }
 async function open(id){
 if(teamTimer){clearInterval(teamTimer);teamTimer=null;}
@@ -228,7 +279,7 @@ const form=byId("evidenceForm");if(form)form.onsubmit=submitEvidence;
 const actionForm=byId("actionForm");if(actionForm)actionForm.onsubmit=submitAction;
 const dateForm=byId("dateForm");if(dateForm)dateForm.onsubmit=submitDates;
 const muralScheduleForm=byId("muralScheduleForm");if(muralScheduleForm)muralScheduleForm.onsubmit=submitMuralSchedule;
-document.querySelectorAll("[data-review]").forEach(b=>b.onclick=()=>review(b.dataset.review,b.dataset.status));
+document.querySelectorAll("[data-detail]").forEach(b=>b.onclick=()=>openEvidenceDetails(b.dataset.detail));
 }
 async function submitAction(event){
 event.preventDefault();if(!admin)return notice("Somente administradores podem cadastrar ações.");
@@ -280,12 +331,19 @@ if(photoError)throw photoError;
 await open(route);notice("Registro e fotos enviados! Aguardando aprovação.",true);
 }catch(error){notice((evidenceId?"O registro foi criado, mas uma foto não foi concluída. Informe a administração. ":"")+error.message);btn.disabled=false;btn.textContent="Enviar para aprovação";}
 }
-async function review(id,status){
-if(!admin)return;
-if(!confirm(status==="aprovado"?"Aprovar esta entrega?":"Solicitar correção desta entrega?"))return;
-const {error}=await db.from("evidence").update({status,reviewer_id:user.id,reviewed_at:new Date().toISOString()}).eq("id",id).eq("status","pendente");
-if(error)return notice(error.message);
-await open("relatorios");notice(status==="aprovado"?"Entrega aprovada.":"Correção solicitada.",true);
+async function review(id,status,reason=""){
+ if(!admin)return;
+ const r=records.find(x=>x.id===id);
+ if(!r||r.status!=="pendente")return notice("Solicitação não está mais pendente.");
+ const clean=reason.trim();
+ if(status==="correcao"&&!clean){byId("reviewReason")?.focus();return notice("Informe o motivo da correção antes de devolver a evidência.");}
+ if(status==="aprovado"&&!confirm("Aprovar a solicitação após conferir as fotos e informações?"))return;
+ const payload={status,reviewer_id:user.id,reviewed_at:new Date().toISOString(),review_reason:status==="correcao"?clean:null};
+ const {data,error}=await db.from("evidence").update(payload).eq("id",id).eq("status","pendente").select("id");
+ if(error)return notice("Não foi possível salvar. Confira se a Etapa 7 foi executada no Supabase. "+error.message);
+ if(!data?.length)return notice("Solicitação já foi avaliada por outra pessoa. Atualize os relatórios.");
+ await open("relatorios");
+ notice(status==="aprovado"?"Solicitação aprovada.":"Correção solicitada com o motivo registrado para a analista.",true);
 }
 document.getElementById("mobileMenu").onclick=()=>document.querySelector(".sidebar").classList.toggle("open");
 top();open("dashboard");
