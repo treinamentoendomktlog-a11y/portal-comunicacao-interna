@@ -172,3 +172,25 @@
 #attendanceForm .rows{min-width:640px}
 @media(max-width:950px){.management-metrics{grid-template-columns:repeat(3,minmax(0,1fr))}}
 @media(max-width:540px){.management-metrics{grid-template-columns:repeat(2,minmax(0,1fr))}}
+
+/* Lembrete de reuniao no painel inicial */
+.upcoming-meetings{margin:22px 0;background:#fff;border:1px solid #dde7f3;border-radius:18px;padding:22px 25px;box-shadow:0 8px 24px #123d6810}
+.meeting-reminder-heading{display:flex;align-items:center;justify-content:space-between;gap:14px;margin-bottom:16px}
+.meeting-reminder-heading h3{margin:4px 0 6px;color:#153c76;font-size:19px}
+.meeting-reminder-heading p{color:#71819a;font-size:12px;margin:0}
+.reminder-eyebrow{letter-spacing:1.5px;font-size:10px;font-weight:800;color:#d02f48}
+.reminder-calendar{display:grid;place-items:center;border-radius:50%;width:39px;height:39px;background:#eaf2ff;color:#2459a3;font-size:22px}
+.meeting-reminder-list{display:flex;flex-direction:column;gap:9px}
+.meeting-reminder-entry{display:flex;align-items:center;gap:14px;padding:11px 13px;border:1px solid #e6edf7;border-radius:12px}
+.meeting-reminder-date{width:52px;flex:0 0 52px;border-radius:10px;background:#e9f0fb;display:flex;flex-direction:column;align-items:center;padding:7px 4px;gap:2px;color:#234c88}
+.meeting-reminder-date strong{font-size:21px;line-height:1}
+.meeting-reminder-date span{font-size:10px;text-transform:uppercase}
+.meeting-reminder-info{display:flex;flex-direction:column;gap:5px;min-width:0;flex:1}
+.meeting-reminder-info strong{font-size:13px;color:#1b365b}
+.meeting-reminder-info span{font-size:12px;color:#657792}
+.meeting-reminder-time{display:inline-block;border-radius:30px;background:#e7f6ed;color:#21734a;padding:7px 12px;font-size:11px;font-weight:700}
+.review-delete{margin-top:24px;border-top:1px solid #e5e9f2;padding-top:18px}
+.review-delete p{font-size:12px;color:#91515b;margin:0 0 10px}
+.review-delete-button{background:#fff0f1!important;color:#a62f41!important;border:1px solid #edc7ce!important}
+.review-delete-button:hover{background:#ffdee3!important}
+@media(max-width:580px){.upcoming-meetings{padding:17px}.meeting-reminder-entry{gap:9px}.meeting-reminder-time{padding:5px 8px}}
