@@ -18,7 +18,7 @@ const sections=[
 ];
 const nav=document.getElementById("nav"), main=document.getElementById("content"), title=document.getElementById("pageTitle");
 let units=[],records=[],actions=[],cycles=[],myUnitIds=[],route="dashboard";
-let teamTimer=null;
+let teamTimer=null, professionalTimer=null;
 const teamNames=["Luciana","Aline","Lilibete","Yasmin","Gustavo","Ana","Larissa","Kerolainy","Natanael","Karla","Anne","Lívia"];
 const months=["Janeiro","Fevereiro","Março","Abril","Maio","Junho","Julho","Agosto","Setembro","Outubro","Novembro","Dezembro"];
 const readableDate=d=>d?d.split("-").reverse().join("/"):"Data a definir";
@@ -96,9 +96,67 @@ if(!rows.length)return card('<div class="empty">Nenhuma evidência registrada ai
 return card('<div class="table-scroll"><table class="rows"><thead><tr><th>Unidade</th><th>Registro</th><th>Data</th><th>Status</th>'+(review?"<th>Validação</th>":"")+'</tr></thead><tbody>'+
 rows.map(r=>'<tr><td>'+enc(unitName(r.unit_id))+'</td><td>'+enc(({mural:"Mural "+r.fortnight+"ª quinzena",profissional:r.professional_category||"Dia do Profissional",tempo_de_casa:"Tempo de Casa • "+(r.recognized_years||"")+" anos",outras:"Ação interna"})[r.kind]||"Ação")+'</td><td>'+enc(r.performed_on||"—")+'</td><td>'+pill(r.status)+'</td>'+(review?'<td>'+(r.status==="pendente"?'<button class="mini-button" data-review="'+enc(r.id)+'" data-status="aprovado">Aprovar</button> <button class="mini-button muted-button" data-review="'+enc(r.id)+'" data-status="correcao">Solicitar correção</button>':'—')+'</td>':"")+'</tr>').join("")+'</tbody></table></div>');
 }
+
+function professionEmoji(title){
+ const t=title.toLowerCase();
+ if(/chef|cozinh|pizzaiol|confeit|padeir/.test(t))return "👩‍🍳";
+ if(/motorista|empilhadeira/.test(t))return "🚛";
+ if(/segurança|prevenção|bombeir/.test(t))return "🦺";
+ if(/nutri|farmac|médic/.test(t))return "🩺";
+ if(/engenheir|indústria|carpinteir|serralheir|pedreir|pintor/.test(t))return "👷";
+ if(/t\.i\.|informática/.test(t))return "💻";
+ if(/pedagog/.test(t))return "📚";
+ if(/gerente|administrador|rh|recursos humanos/.test(t))return "👔";
+ if(/eletricista/.test(t))return "⚡";
+ if(/caixa|vendas|comprador|conferente|estoquista/.test(t))return "📦";
+ if(/psicólogo|assistente social/.test(t))return "🤝";
+ if(/veterin/.test(t))return "🐾";
+ return "⭐";
+}
+function professionalOverview(){
+ const all=actions.filter(a=>a.category==="profissional");
+ const upcoming=all.filter(a=>a.begins_on&&a.begins_on>=today())
+    .sort((a,b)=>a.begins_on.localeCompare(b.begins_on)||a.title.localeCompare(b.title));
+ const undated=all.filter(a=>!a.begins_on);
+ if(!all.length)return head("Próximas homenagens","Calendário de reconhecimento")+
+ card('<div class="empty"><strong>Calendário ainda não cadastrado.</strong><p>Execute a Etapa 4 — Dia do Profissional no Supabase V2 para ativar os lembretes.</p></div>');
+ const upcomingList=upcoming.slice(0,6).map(a=>
+  '<div class="pro-next-row"><span class="pro-small-icon">'+professionEmoji(a.title)+'</span><div><strong>'+enc(a.title)+'</strong><small>'+readableDate(a.begins_on)+'</small></div></div>').join("");
+ const hero=upcoming.length?
+ '<div class="pro-reminder"><div class="pro-reminder-copy"><span class="pro-label">PRÓXIMA HOMENAGEM</span><h2 id="proHeroTitle"></h2><p id="proHeroDate"></p><span id="proCountdown" class="pro-countdown"></span><p class="pro-subtitle">Vamos valorizar quem faz a diferença em nossas unidades!</p></div><div class="pro-visual"><div id="proSymbol" class="pro-symbol">⭐</div><strong id="proVisualName"></strong><div class="pro-controls"><button type="button" id="proPrev" aria-label="Homenagem anterior">‹</button><span id="proPosition"></span><button type="button" id="proNext" aria-label="Próxima homenagem">›</button></div></div></div>':
+ '<div class="pro-reminder"><div class="pro-reminder-copy"><span class="pro-label">DIA DO PROFISSIONAL</span><h2>Calendário de homenagens</h2><p>Não há próximas datas exatas cadastradas.</p></div></div>';
+ return hero+head("Próximos reconhecimentos","Datas informadas no calendário do portal")+
+ card(upcomingList||'<div class="empty">Nenhuma próxima homenagem com data definida.</div>')+
+ (undated.length?'<p class="helper">Dias ainda a confirmar: '+undated.map(a=>enc(a.title)).join(", ")+'.</p>':"")+
+ head("Registrar homenagem","Selecione a profissão e envie fotos para aprovação.")+
+ evidenceForm("profissional");
+}
+function startProfessionalShowcase(){
+ const upcoming=actions.filter(a=>a.category==="profissional"&&a.begins_on&&a.begins_on>=today())
+ .sort((a,b)=>a.begins_on.localeCompare(b.begins_on)||a.title.localeCompare(b.title));
+ if(!upcoming.length||!byId("proHeroTitle"))return;
+ let i=0;
+ const paint=()=>{
+  if(route!=="profissionais"||!byId("proHeroTitle"))return;
+  const a=upcoming[i];
+  const days=Math.round((Date.parse(a.begins_on+"T12:00:00")-Date.parse(today()+"T12:00:00"))/86400000);
+  byId("proHeroTitle").textContent=a.title;
+  byId("proHeroDate").textContent="📅 "+readableDate(a.begins_on);
+  byId("proCountdown").textContent=days===0?"É HOJE!":days===1?"É AMANHÃ!":"Faltam "+days+" dias";
+  byId("proSymbol").textContent=professionEmoji(a.title);
+  byId("proVisualName").textContent=a.title;
+  byId("proPosition").textContent=(i+1)+" de "+upcoming.length;
+ };
+ const next=d=>{i=(i+d+upcoming.length)%upcoming.length;paint();};
+ byId("proPrev").onclick=()=>next(-1);
+ byId("proNext").onclick=()=>next(1);
+ paint();
+ if(!window.matchMedia("(prefers-reduced-motion: reduce)").matches)
+  professionalTimer=setInterval(()=>{const el=byId("proSymbol");if(el&&document.visibilityState!=="hidden"&&!el.matches(":hover"))next(1);},5000);
+}
 function evidenceForm(kind){
 const labels={mural:"Atualização quinzenal do mural",profissional:"Dia do Profissional",tempo_de_casa:"Tempo de Casa",outras:route==="campanhas"?"Evidências de campanhas institucionais":"Ação interna"};
-const typeOptions=kind==="profissional"?'<label for="profession">Profissão homenageada</label><input id="profession" required placeholder="Ex.: Técnico de Segurança do Trabalho">':kind==="tempo_de_casa"?'<label for="years">Anos de reconhecimento</label><select id="years" required>'+[2,5,10,15,20,25,30,35,40,45,50].map(n=>'<option value="'+n+'">'+n+' anos</option>').join("")+'</select>':"";
+const typeOptions=kind==="profissional"?'<label for="professionAction">Profissão homenageada</label><select id="professionAction" required><option value="">Selecione a homenagem</option>'+actions.filter(a=>a.category==="profissional").sort((a,b)=>(a.begins_on||"9999").localeCompare(b.begins_on||"9999")).map(a=>'<option value="'+enc(a.id)+'">'+enc(a.title)+(a.begins_on?" • "+readableDate(a.begins_on):" • dia a confirmar")+'</option>').join("")+'</select>':kind==="tempo_de_casa"?'<label for="years">Anos de reconhecimento</label><select id="years" required>'+[2,5,10,15,20,25,30,35,40,45,50].map(n=>'<option value="'+n+'">'+n+' anos</option>').join("")+'</select>':"";
 const muralFields=kind==="mural"?'<label for="muralCycle">Comunicado da quinzena</label><select id="muralCycle" required><option value="">Selecione o comunicado</option>'+cycles.map(c=>'<option value="'+enc(c.id)+'">'+enc(months[Number(c.reference_month.slice(5,7))-1]+" / "+c.reference_month.slice(0,4)+" • "+c.fortnight+"ª quinzena • prazo "+readableDate(c.deadline))+'</option>').join("")+'</select><p class="helper">O prazo de 3 dias corridos começa na data de divulgação das informações pela administração.</p>':"";
 const actionOption=kind==="outras"?'<label for="action">Ação cadastrada no calendário</label><select id="action" required><option value="">Selecione</option>'+actions.filter(a=>route==="campanhas"?a.category==="calendario":a.category==="outras").map(a=>'<option value="'+enc(a.id)+'">'+enc(a.title)+(a.scheduled_month?" • "+months[a.scheduled_month-1]:"")+'</option>').join("")+'</select>':"";
 return card('<h2>'+labels[kind]+'</h2><p class="helper">'+(kind==="mural"?"Uma entrega por filial e quinzena, sujeita à aprovação.":kind==="tempo_de_casa"?"Envie as evidências em qualquer dia do mês de referência. A relação nominal será adicionada posteriormente.":"O registro ficará pendente até a validação da administração.")+'</p><form id="evidenceForm" class="vertical-form">'+unitSelect()+muralFields+(kind==="tempo_de_casa"?'<label for="month">Mês de referência</label><input id="month" type="month" value="'+today().slice(0,7)+'" required>':"")+typeOptions+actionOption+field("Data da realização","performed","date",'value="'+today()+'" required')+(kind==="mural"?"":field("Número de participantes ou homenageados","participants","number",'min="0"'))+'<label for="notes">Observações</label><textarea id="notes" placeholder="Descreva a ação ou atualização" rows="3"></textarea><label for="photos">Fotos da evidência (até 5 imagens de 10 MB)</label><input id="photos" type="file" accept="image/jpeg,image/png,image/webp" multiple required><button class="btn" type="submit" id="sendEvidence">Enviar para aprovação</button></form>');
@@ -157,9 +215,10 @@ return head("Validação das evidências",admin?"Aprove ou solicite correção."
 }
 async function open(id){
 if(teamTimer){clearInterval(teamTimer);teamTimer=null;}
+if(professionalTimer){clearInterval(professionalTimer);professionalTimer=null;}
 route=id;title.textContent=sections.find(x=>x[0]===id)?.[2]||"Dashboard regional";
 document.querySelectorAll("#nav button").forEach(b=>b.classList.toggle("active",b.dataset.page===id));
-try{await refresh();const html=({dashboard,calendario:calendar,evidencias:gallery,relatorios:reports}[id]?.()||evidenceForm(({murais:"mural",profissionais:"profissional",tempo:"tempo_de_casa",acoes:"outras",campanhas:"outras"})[id]||"mural"));panel(html);setup();if(id==="murais"){main.insertAdjacentHTML("beforeend",muralAdministration());setup();}if(id==="dashboard")void startTeamShowcase();if(id==="evidencias")void loadGallery();}catch(e){panel(card('<div class="notice">'+enc(e.message)+'</div>'));}
+try{await refresh();const html=({dashboard,calendario:calendar,profissionais:professionalOverview,evidencias:gallery,relatorios:reports}[id]?.()||evidenceForm(({murais:"mural",profissionais:"profissional",tempo:"tempo_de_casa",acoes:"outras",campanhas:"outras"})[id]||"mural"));panel(html);setup();if(id==="murais"){main.insertAdjacentHTML("beforeend",muralAdministration());setup();}if(id==="dashboard")void startTeamShowcase();if(id==="profissionais")startProfessionalShowcase();if(id==="evidencias")void loadGallery();}catch(e){panel(card('<div class="notice">'+enc(e.message)+'</div>'));}
 document.querySelector(".sidebar").classList.remove("open");
 }
 function setup(){
@@ -202,7 +261,7 @@ if(kind==="mural"){const cycle=cycles.find(c=>c.id===byId("muralCycle").value);i
 const exists=records.some(r=>r.kind==="mural"&&r.unit_id===unitId&&r.reference_month===payload.reference_month&&r.fortnight===payload.fortnight&&["pendente","aprovado"].includes(r.status));
 if(exists)throw Error("Já existe uma atualização ativa dessa quinzena para esta filial.");
 }
-if(kind==="profissional")payload.professional_category=byId("profession").value.trim();
+if(kind==="profissional"){const selected=actions.find(a=>a.id===byId("professionAction").value&&a.category==="profissional");if(!selected)throw Error("Selecione a profissão do calendário.");payload.professional_category=selected.title;payload.action_id=selected.id;}
 if(kind==="tempo_de_casa"){payload.recognized_years=Number(byId("years").value);payload.reference_month=byId("month").value+"-01";if(payload.performed_on.slice(0,7)!==byId("month").value)throw Error("Para Tempo de Casa, a data da realização deve estar no mês de referência.");}
 if(kind==="outras")payload.action_id=byId("action").value;
 const {data:evidence,error:insertError}=await db.from("evidence").insert(payload).select("id").single();
