@@ -9,7 +9,6 @@ const sections=[
 ["dashboard","▦","Dashboard regional"],
 ["murais","▤","Atualização de murais"],
 ["calendario","▦","Calendário de ações"],
-["campanhas","◈","Evidências das campanhas"],
 ["profissionais","★","Dia do Profissional"],
 ["tempo","◆","Tempo de Casa"],
 ["acoes","✦","Outras ações internas"],
@@ -17,7 +16,7 @@ const sections=[
 ["relatorios","▥","Relatórios"]
 ];
 const nav=document.getElementById("nav"), main=document.getElementById("content"), title=document.getElementById("pageTitle");
-let units=[],records=[],actions=[],cycles=[],myUnitIds=[],route="dashboard";
+let units=[],records=[],actions=[],cycles=[],myUnitIds=[],route="dashboard",selectedCampaignId=null;
 let teamTimer=null, professionalTimer=null;
 const teamNames=["Luciana","Aline","Lilibete","Yasmin","Gustavo","Ana","Larissa","Kerolainy","Natanael","Karla","Anne","Lívia"];
 const months=["Janeiro","Fevereiro","Março","Abril","Maio","Junho","Julho","Agosto","Setembro","Outubro","Novembro","Dezembro"];
@@ -161,21 +160,36 @@ function startProfessionalShowcase(){
   professionalTimer=setInterval(()=>{const el=byId("proVisualName");if(el&&document.visibilityState!=="hidden"&&!el.closest(".pro-visual")?.matches(":hover"))next(1);},5000);
 }
 function evidenceForm(kind){
-const labels={mural:"Atualização quinzenal do mural",profissional:"Dia do Profissional",tempo_de_casa:"Tempo de Casa",outras:route==="campanhas"?"Evidências de campanhas institucionais":"Ação interna"};
+const labels={mural:"Atualização quinzenal do mural",profissional:"Dia do Profissional",tempo_de_casa:"Tempo de Casa",outras:route==="calendario"?"Enviar evidência da campanha":"Ação interna"};
 const typeOptions=kind==="profissional"?'<label for="professionAction">Profissão homenageada</label><select id="professionAction" required><option value="">Selecione a homenagem</option>'+actions.filter(a=>a.category==="profissional").sort((a,b)=>(a.begins_on||"9999").localeCompare(b.begins_on||"9999")).map(a=>'<option value="'+enc(a.id)+'">'+enc(a.title)+(a.begins_on?" • "+readableDate(a.begins_on):" • dia a confirmar")+'</option>').join("")+'</select>':kind==="tempo_de_casa"?'<label for="years">Anos de reconhecimento</label><select id="years" required>'+[2,5,10,15,20,25,30,35,40,45,50].map(n=>'<option value="'+n+'">'+n+' anos</option>').join("")+'</select>':"";
 const muralFields=kind==="mural"?'<label for="muralCycle">Comunicado da quinzena</label><select id="muralCycle" required><option value="">Selecione o comunicado</option>'+cycles.map(c=>'<option value="'+enc(c.id)+'">'+enc(months[Number(c.reference_month.slice(5,7))-1]+" / "+c.reference_month.slice(0,4)+" • "+c.fortnight+"ª quinzena • prazo "+readableDate(c.deadline))+'</option>').join("")+'</select><p class="helper">O prazo de 3 dias corridos começa na data de divulgação das informações pela administração.</p>':"";
-const actionOption=kind==="outras"?'<label for="action">Ação cadastrada no calendário</label><select id="action" required><option value="">Selecione</option>'+actions.filter(a=>route==="campanhas"?a.category==="calendario":a.category==="outras").map(a=>'<option value="'+enc(a.id)+'">'+enc(a.title)+(a.scheduled_month?" • "+months[a.scheduled_month-1]:"")+'</option>').join("")+'</select>':"";
+const actionOption=kind==="outras"?(route==="calendario"?'<input type="hidden" id="action" value="'+enc(selectedCampaignId||"")+'">':'<label for="action">Ação cadastrada</label><select id="action" required><option value="">Selecione</option>'+actions.filter(a=>a.category==="outras").map(a=>'<option value="'+enc(a.id)+'">'+enc(a.title)+(a.scheduled_month?" • "+months[a.scheduled_month-1]:"")+'</option>').join("")+'</select>'):"";
 return card('<h2>'+labels[kind]+'</h2><p class="helper">'+(kind==="mural"?"Uma entrega por filial e quinzena, sujeita à aprovação.":kind==="tempo_de_casa"?"Envie as evidências em qualquer dia do mês de referência. A relação nominal será adicionada posteriormente.":"O registro ficará pendente até a validação da administração.")+'</p><form id="evidenceForm" class="vertical-form">'+unitSelect()+muralFields+(kind==="tempo_de_casa"?'<label for="month">Mês de referência</label><input id="month" type="month" value="'+today().slice(0,7)+'" required>':"")+typeOptions+actionOption+field("Data da realização","performed","date",'value="'+today()+'" required')+(kind==="mural"?"":field("Número de participantes ou homenageados","participants","number",'min="0"'))+'<label for="notes">Observações</label><textarea id="notes" placeholder="Descreva a ação ou atualização" rows="3"></textarea><label for="photos">Fotos da evidência (até 5 imagens de 10 MB)</label><input id="photos" type="file" accept="image/jpeg,image/png,image/webp" multiple required><button class="btn" type="submit" id="sendEvidence">Enviar para aprovação</button></form>');
 }
 function calendar(){
 const yearActions=actions.filter(a=>a.scheduled_year===currentYear&&a.category==="calendario");
 const blocks=months.map((month,i)=>{
  const monthActions=yearActions.filter(a=>a.scheduled_month===i+1);
- return '<div class="calendar-month"><h3>'+enc(month)+'</h3>'+(monthActions.length?monthActions.map(a=>'<div class="calendar-event"><strong>'+enc(a.title)+'</strong><small>'+ (a.begins_on?'De '+readableDate(a.begins_on)+' até '+readableDate(a.ends_on||a.begins_on):'Dia a definir')+'</small></div>').join(''):'<p class="helper">Sem campanha institucional informada</p>')+'</div>';
+ return '<div class="calendar-month"><h3>'+enc(month)+'</h3>'+(monthActions.length?monthActions.map(a=>'<button type="button" class="calendar-event calendar-event-button" data-campaign="'+enc(a.id)+'"><strong>'+enc(a.title)+'</strong><small>'+(a.begins_on?'De '+readableDate(a.begins_on)+' até '+readableDate(a.ends_on||a.begins_on):'Dia a definir')+'</small><span class="calendar-open">Abrir campanha ›</span></button>').join(''):'<p class="helper">Sem campanha institucional informada</p>')+'</div>';
 }).join('');
 const dateEditor=admin?head("Definir datas de campanhas","Quando as datas oficiais forem divulgadas, preencha os dias sem precisar criar uma nova ação.")+card('<form id="dateForm" class="vertical-form"><label for="editAction">Ação</label><select id="editAction" required><option value="">Selecione a ação</option>'+yearActions.map(a=>'<option value="'+enc(a.id)+'">'+enc(a.title)+' • '+months[a.scheduled_month-1]+'</option>').join('')+'</select>'+field("Data de início","editStart","date","required")+field("Data de término","editEnd","date","required")+field("Prazo de evidências (opcional)","editDeadline","date")+'<button type="submit" class="btn">Salvar datas</button></form>'):"";
 const editor=admin?head("Gerenciar calendário","Somente a administração regional pode cadastrar as ações. Você poderá definir os dias exatos posteriormente.")+card('<form id="actionForm" class="vertical-form">'+field("Nome da ação","actionTitle","text","required")+'<label for="category">Categoria</label><select id="category"><option value="calendario">Campanha institucional</option><option value="profissional">Dia do Profissional</option><option value="tempo_de_casa">Tempo de Casa</option><option value="outras">Ação interna</option><option value="mural">Mural</option></select><label for="actionYear">Ano</label><input id="actionYear" type="number" min="2026" max="2100" value="'+currentYear+'" required><label for="actionMonth">Mês</label><select id="actionMonth">'+months.map((m,i)=>'<option value="'+(i+1)+'">'+m+'</option>').join('')+'</select>'+field("Início (opcional)","start","date")+field("Término (opcional)","end","date")+field("Prazo de evidência (opcional)","deadline","date")+'<button class="btn" type="submit">Cadastrar ação</button></form>'):"";
-return head("Calendário de ações • "+currentYear,"17 ações institucionais previstas. Os dias exatos serão informados pela administração.")+'<div class="calendar-grid">'+blocks+'</div>'+card('<h3>Ações internas recorrentes</h3><p><strong>Atualização do mural:</strong> 1ª e 2ª quinzenas de cada mês, prazo de 3 dias corridos após a divulgação das informações.</p><p><strong>Tempo de Casa:</strong> mensal, com o mês inteiro para envio das evidências. Dados nominais em etapa posterior.</p>')+dateEditor+editor;
+return head("Calendário de ações • "+currentYear,"Selecione uma campanha para visualizar os detalhes e enviar suas evidências.")+'<div class="calendar-grid">'+blocks+'</div><section id="campaignDetails" class="campaign-detail-host" aria-live="polite"></section>'+card('<h3>Ações internas recorrentes</h3><p><strong>Atualização do mural:</strong> 1ª e 2ª quinzenas de cada mês, prazo de 3 dias corridos após a divulgação das informações.</p><p><strong>Tempo de Casa:</strong> mensal, com o mês inteiro para envio das evidências. Dados nominais em etapa posterior.</p>')+dateEditor+editor;
+}
+
+function openCampaign(id){
+ const a=actions.find(x=>x.id===id&&x.category==="calendario");
+ const host=byId("campaignDetails");
+ if(!a||!host)return;
+ selectedCampaignId=id;
+ const linked=records.filter(r=>r.action_id===id);
+ const own=linked.filter(r=>admin||myUnitIds.includes(r.unit_id));
+ const overview=own.length?own.map(r=>'<div class="campaign-submission"><div><strong>'+enc(unitName(r.unit_id))+'</strong><span>'+readableDate(r.performed_on)+'</span></div>'+pill(r.status)+(r.status==="correcao"?'<p class="review-feedback"><strong>Motivo da correção:</strong> '+enc(r.review_reason||"Consulte a administração para saber o motivo.")+'</p>':"")+'</div>').join(""):'<p class="helper">Nenhuma evidência enviada para esta campanha ainda.</p>';
+ host.innerHTML='<div class="campaign-panel"><div class="campaign-panel-header"><div><span class="campaign-eyebrow">CAMPANHA INSTITUCIONAL • '+enc(months[a.scheduled_month-1]||"")+'</span><h2>'+enc(a.title)+'</h2><p>Data da ação: '+(a.begins_on?readableDate(a.begins_on)+(a.ends_on&&a.ends_on!==a.begins_on?" a "+readableDate(a.ends_on):""):"a definir pela administração")+'</p>'+(a.deadline?'<p>Prazo de envio: '+readableDate(a.deadline)+'</p>':"")+'</div><button type="button" id="closeCampaign" class="mini-button muted-button">Fechar</button></div>'+
+ '<div class="campaign-panel-columns"><div><h3>Entregas desta campanha</h3>'+overview+'</div><div>'+evidenceForm("outras")+'</div></div></div>';
+ byId("closeCampaign").onclick=()=>{selectedCampaignId=null;host.innerHTML="";};
+ const form=byId("evidenceForm");if(form)form.onsubmit=submitEvidence;
+ host.scrollIntoView({block:"start",behavior:"smooth"});
 }
 function muralAdministration(){
 if(!admin)return "";
@@ -273,6 +287,7 @@ async function openEvidenceDetails(id){
 async function open(id){
 if(teamTimer){clearInterval(teamTimer);teamTimer=null;}
 if(professionalTimer){clearInterval(professionalTimer);professionalTimer=null;}
+selectedCampaignId=null;
 route=id;title.textContent=sections.find(x=>x[0]===id)?.[2]||"Dashboard regional";
 document.querySelectorAll("#nav button").forEach(b=>b.classList.toggle("active",b.dataset.page===id));
 try{await refresh();const html=({dashboard,calendario:calendar,profissionais:professionalOverview,evidencias:gallery,relatorios:reports}[id]?.()||evidenceForm(({murais:"mural",profissionais:"profissional",tempo:"tempo_de_casa",acoes:"outras",campanhas:"outras"})[id]||"mural"));panel(html);setup();if(id==="murais"){main.insertAdjacentHTML("beforeend",muralAdministration());setup();}if(id==="dashboard")void startTeamShowcase();if(id==="profissionais")startProfessionalShowcase();if(id==="evidencias")void loadGallery();}catch(e){panel(card('<div class="notice">'+enc(e.message)+'</div>'));}
@@ -284,6 +299,7 @@ const actionForm=byId("actionForm");if(actionForm)actionForm.onsubmit=submitActi
 const dateForm=byId("dateForm");if(dateForm)dateForm.onsubmit=submitDates;
 const muralScheduleForm=byId("muralScheduleForm");if(muralScheduleForm)muralScheduleForm.onsubmit=submitMuralSchedule;
 document.querySelectorAll("[data-detail]").forEach(b=>b.onclick=()=>openEvidenceDetails(b.dataset.detail));
+document.querySelectorAll("[data-campaign]").forEach(b=>b.onclick=()=>openCampaign(b.dataset.campaign));
 }
 async function submitAction(event){
 event.preventDefault();if(!admin)return notice("Somente administradores podem cadastrar ações.");
@@ -307,7 +323,7 @@ await open("calendario");notice("Datas da campanha atualizadas.",true);
 }
 async function submitEvidence(event){
 event.preventDefault();const btn=byId("sendEvidence");btn.disabled=true;btn.textContent="Enviando...";
-const kind={murais:"mural",profissionais:"profissional",tempo:"tempo_de_casa",acoes:"outras",campanhas:"outras"}[route];
+const kind={murais:"mural",profissionais:"profissional",tempo:"tempo_de_casa",acoes:"outras",calendario:"outras",campanhas:"outras"}[route];
 let evidenceId=null;
 try{
 const unitId=byId("unit").value, files=Array.from(byId("photos").files||[]);
@@ -320,7 +336,7 @@ if(exists)throw Error("Já existe uma atualização ativa dessa quinzena para es
 }
 if(kind==="profissional"){const selected=actions.find(a=>a.id===byId("professionAction").value&&a.category==="profissional");if(!selected)throw Error("Selecione a profissão do calendário.");payload.professional_category=selected.title;payload.action_id=selected.id;}
 if(kind==="tempo_de_casa"){payload.recognized_years=Number(byId("years").value);payload.reference_month=byId("month").value+"-01";if(payload.performed_on.slice(0,7)!==byId("month").value)throw Error("Para Tempo de Casa, a data da realização deve estar no mês de referência.");}
-if(kind==="outras")payload.action_id=byId("action").value;
+if(kind==="outras"){payload.action_id=byId("action")?.value;if(!payload.action_id)throw Error("Selecione uma ação.");}
 const {data:evidence,error:insertError}=await db.from("evidence").insert(payload).select("id").single();
 if(insertError)throw insertError;
 evidenceId=evidence.id;
@@ -332,7 +348,9 @@ if(uploadError)throw uploadError;
 const {error:photoError}=await db.from("evidence_photos").insert({evidence_id:evidenceId,storage_path:path});
 if(photoError)throw photoError;
 }
-await open(route);notice("Registro e fotos enviados! Aguardando aprovação.",true);
+const campaignAfterSubmit=route==="calendario"?selectedCampaignId:null;
+await open(route);if(campaignAfterSubmit)openCampaign(campaignAfterSubmit);
+notice("Registro e fotos enviados! Aguardando aprovação.",true);
 }catch(error){notice((evidenceId?"O registro foi criado, mas uma foto não foi concluída. Informe a administração. ":"")+error.message);btn.disabled=false;btn.textContent="Enviar para aprovação";}
 }
 async function review(id,status,reason=""){
