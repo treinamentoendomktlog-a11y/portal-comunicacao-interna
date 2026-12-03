@@ -203,3 +203,8 @@
 #meetingEditCancel{margin-left:8px;background:#f4f7fb;color:#38587b}
 .meeting-choice:has(small){transition:border-color .2s,background .2s}
 @media(max-width:620px){.meeting-admin-controls{align-items:stretch}.meeting-admin-buttons{gap:7px}}
+
+/* Boas-vindas por nome e horario: destaque corporativo no dashboard */
+.hero .personal-greeting{font-size:clamp(25px,2.8vw,36px);font-weight:800;line-height:1.18;letter-spacing:-.7px;margin:12px 0 13px;max-width:680px}
+.hero .hero-signature{color:#fff;font-size:15px;font-weight:700;line-height:1.5;margin-bottom:11px}
+@media(max-width:620px){.hero .personal-greeting{font-size:27px;line-height:1.2}.hero .hero-signature{font-size:14px}}
