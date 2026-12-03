@@ -121,10 +121,10 @@ function professionalOverview(){
  if(!all.length)return head("Próximas homenagens","Calendário de reconhecimento")+
  card('<div class="empty"><strong>Calendário ainda não cadastrado.</strong><p>Execute a Etapa 4 — Dia do Profissional no Supabase V2 para ativar os lembretes.</p></div>');
  const upcomingList=upcoming.slice(0,6).map(a=>
-  '<div class="pro-next-row"><span class="pro-small-icon">'+professionEmoji(a.title)+'</span><div><strong>'+enc(a.title)+'</strong><small>'+readableDate(a.begins_on)+'</small></div></div>').join("");
+  '<div class="pro-next-row"><span class="pro-small-icon">'+enc(a.begins_on.slice(8,10))+'</span><div><strong>'+enc(a.title)+'</strong><small>'+readableDate(a.begins_on)+'</small></div></div>').join("");
  const hero=upcoming.length?
- '<div class="pro-reminder"><div class="pro-reminder-copy"><span class="pro-label">PRÓXIMA HOMENAGEM</span><h2 id="proHeroTitle"></h2><p id="proHeroDate"></p><span id="proCountdown" class="pro-countdown"></span><p class="pro-subtitle">Vamos valorizar quem faz a diferença em nossas unidades!</p></div><div class="pro-visual"><div id="proSymbol" class="pro-symbol">⭐</div><strong id="proVisualName"></strong><div class="pro-controls"><button type="button" id="proPrev" aria-label="Homenagem anterior">‹</button><span id="proPosition"></span><button type="button" id="proNext" aria-label="Próxima homenagem">›</button></div></div></div>':
- '<div class="pro-reminder"><div class="pro-reminder-copy"><span class="pro-label">DIA DO PROFISSIONAL</span><h2>Calendário de homenagens</h2><p>Não há próximas datas exatas cadastradas.</p></div></div>';
+ '<div class="pro-reminder"><div class="pro-reminder-copy"><span class="pro-label">PRÓXIMA HOMENAGEM</span><h2 id="proHeroTitle"></h2><p id="proHeroDate"></p><span id="proCountdown" class="pro-countdown"></span><p class="pro-subtitle">Vamos valorizar quem faz a diferença em nossas unidades!</p></div><div class="pro-visual"><div class="pro-photo"><img src="https://images.unsplash.com/photo-1758691736975-9f7f643d178e?auto=format&fit=crop&w=900&q=85" alt="Fotografia ilustrativa de profissionais trabalhando em equipe" loading="eager"></div><strong id="proVisualName"></strong><span class="pro-photo-credit">Imagem ilustrativa • Unsplash</span><div class="pro-controls"><button type="button" id="proPrev" aria-label="Homenagem anterior">‹</button><span id="proPosition"></span><button type="button" id="proNext" aria-label="Próxima homenagem">›</button></div></div></div>':
+ '<div class="pro-reminder"><div class="pro-reminder-copy"><span class="pro-label">DIA DO PROFISSIONAL</span><h2>Calendário de homenagens</h2><p>Não há próximas datas exatas cadastradas.</p></div><div class="pro-visual"><div class="pro-photo"><img src="https://images.unsplash.com/photo-1758691736975-9f7f643d178e?auto=format&fit=crop&w=900&q=85" alt="Fotografia ilustrativa de profissionais trabalhando em equipe" loading="lazy"></div><span class="pro-photo-credit">Imagem ilustrativa • Unsplash</span></div></div>';
  return hero+head("Próximos reconhecimentos","Datas informadas no calendário do portal")+
  card(upcomingList||'<div class="empty">Nenhuma próxima homenagem com data definida.</div>')+
  (undated.length?'<p class="helper">Dias ainda a confirmar: '+undated.map(a=>enc(a.title)).join(", ")+'.</p>':"")+
@@ -143,7 +143,6 @@ function startProfessionalShowcase(){
   byId("proHeroTitle").textContent=a.title;
   byId("proHeroDate").textContent="📅 "+readableDate(a.begins_on);
   byId("proCountdown").textContent=days===0?"É HOJE!":days===1?"É AMANHÃ!":"Faltam "+days+" dias";
-  byId("proSymbol").textContent=professionEmoji(a.title);
   byId("proVisualName").textContent=a.title;
   byId("proPosition").textContent=(i+1)+" de "+upcoming.length;
  };
@@ -152,7 +151,7 @@ function startProfessionalShowcase(){
  byId("proNext").onclick=()=>next(1);
  paint();
  if(!window.matchMedia("(prefers-reduced-motion: reduce)").matches)
-  professionalTimer=setInterval(()=>{const el=byId("proSymbol");if(el&&document.visibilityState!=="hidden"&&!el.matches(":hover"))next(1);},5000);
+  professionalTimer=setInterval(()=>{const el=byId("proVisualName");if(el&&document.visibilityState!=="hidden"&&!el.closest(".pro-visual")?.matches(":hover"))next(1);},5000);
 }
 function evidenceForm(kind){
 const labels={mural:"Atualização quinzenal do mural",profissional:"Dia do Profissional",tempo_de_casa:"Tempo de Casa",outras:route==="campanhas"?"Evidências de campanhas institucionais":"Ação interna"};
