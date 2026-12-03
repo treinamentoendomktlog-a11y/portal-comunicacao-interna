@@ -49,3 +49,16 @@
 @media(max-width:960px){.hero{flex-wrap:wrap}.hero>div:first-child,.team-showcase{flex:1 1 100%;max-width:none}.team-portrait{width:min(100%,105px)}}
 @media(max-width:480px){.hero{padding:22px 18px}.team-showcase{padding:12px 8px}.team-cards{gap:5px}.team-portrait{width:min(100%,80px)}.team-name{font-size:11px}}
 @media(prefers-reduced-motion:reduce){.team-member{animation:none}.team-dots span{transition:none}}
+
+/* Destaque individual do time — foto e nome, sem mosaico */
+.team-showcase{max-width:325px;flex:0 1 325px;text-align:center;background:transparent;border:0;backdrop-filter:none;box-shadow:none;padding:4px 8px 12px}
+.team-topline{margin-bottom:4px;justify-content:flex-end}
+.team-topline>span{display:none}
+.team-cards{display:flex;justify-content:center;align-items:center;min-height:190px}
+.team-member-single{width:100%;gap:12px;animation:team-enter .5s ease both}
+.team-member-single .team-portrait{height:156px;width:156px;max-width:none;aspect-ratio:1/1;background-size:400% 300%;border:3px solid #fff;box-shadow:0 10px 25px #06275555}
+.team-member-single .team-name{font-size:18px;line-height:1.4;font-weight:700}
+.team-dots{gap:4px;margin-top:9px;flex-wrap:wrap}
+.team-dots span{width:4px;height:4px}
+.team-dots span.active{width:15px}
+@media(max-width:960px){.team-showcase{max-width:none;flex:1 1 100%}}
