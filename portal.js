@@ -230,7 +230,7 @@ for(const photo of list.slice(0,90)){
 if(!target.children.length)target.innerHTML='<div class="empty">Não foi possível abrir as fotografias neste momento.</div>';
 }
 
-const evidenceTitle=r=>({mural:"Mural • "+r.fortnight+"ª quinzena",profissional:r.professional_category||"Dia do Profissional",tempo_de_casa:"Tempo de Casa • "+(r.recognized_years||"")+" anos",outras:"Ação interna"})[r.kind]||"Ação";
+const evidenceTitle=r=>({mural:"Mural • "+r.fortnight+"ª quinzena",profissional:r.professional_category||"Dia do Profissional",tempo_de_casa:"Tempo de Casa • "+(r.recognized_years||"")+" anos",outras:actions.find(a=>a.id===r.action_id)?.title||"Ação interna"})[r.kind]||"Ação";
 function reports(){
  const pending=records.filter(r=>r.status==="pendente");
  const reviewed=records.filter(r=>r.status!=="pendente");
