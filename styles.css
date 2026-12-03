@@ -127,3 +127,24 @@
 .review-actions textarea{width:100%;max-width:700px;min-height:92px;border:1px solid #c8d5e5;border-radius:10px;padding:12px;font:inherit;resize:vertical}
 .review-return{background:#ad3445!important}
 @media(max-width:650px){.review-entry{align-items:flex-start;flex-direction:column}.review-meta{grid-template-columns:1fr}.review-panel{padding:17px}.review-panel-top{align-items:flex-start}}
+
+/* Campanhas: calendario clicavel com envio de evidencias dentro da acao */
+.calendar-event-button{display:flex;flex-direction:column;width:100%;align-items:flex-start;text-align:left;border-top:0;border-right:0;border-bottom:0;border-left:3px solid #ed344c;background:transparent;font:inherit;cursor:pointer;border-radius:0;padding:6px 8px 8px 12px;transition:background .2s,border-color .2s}
+.calendar-event-button:hover,.calendar-event-button:focus-visible{background:#f0f5ff;border-left-color:#2356a1;outline:none}
+.calendar-open{font-size:11px;font-weight:700;color:#285b99;margin-top:7px}
+.campaign-detail-host{scroll-margin-top:22px}
+.campaign-panel{background:#fff;border:1px solid #dce6f4;box-shadow:0 15px 38px #08295812;border-radius:18px;padding:25px;margin:24px 0 28px}
+.campaign-panel-header{display:flex;justify-content:space-between;align-items:flex-start;gap:20px;border-bottom:1px solid #e3eaf4;padding-bottom:18px;margin-bottom:20px}
+.campaign-panel-header h2{margin:7px 0 9px;color:#153d77;font-size:25px}
+.campaign-panel-header p{font-size:13px;color:#60738f;margin:5px 0}
+.campaign-eyebrow{font-weight:800;letter-spacing:1.5px;font-size:10px;color:#c62845}
+.campaign-panel-columns{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1.25fr);gap:28px}
+.campaign-panel-columns>div{min-width:0}
+.campaign-panel-columns h3{font-size:16px;margin:0 0 14px;color:#153d77}
+.campaign-panel-columns .card{box-shadow:none;border:1px solid #e5ebf4;margin:0;padding:20px}
+.campaign-submission{padding:14px 0;border-bottom:1px solid #e8edf5;display:flex;justify-content:space-between;align-items:center;flex-wrap:wrap;gap:8px}
+.campaign-submission>div{display:flex;flex-direction:column;gap:5px}
+.campaign-submission strong{font-size:13px;color:#193d72}
+.campaign-submission span{font-size:12px;color:#647792}
+.campaign-submission .review-feedback{width:100%}
+@media(max-width:850px){.campaign-panel-columns{grid-template-columns:1fr}.campaign-panel{padding:18px}.campaign-panel-header h2{font-size:22px}}
