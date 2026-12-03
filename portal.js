@@ -387,11 +387,61 @@ function meetingsPage(){
 }
 async function saveMeeting(event){
  event.preventDefault();if(!admin)return;
- const payload={title:byId("meetingTitle").value.trim(),meeting_date:byId("meetingDate").value,meeting_time:byId("meetingTime").value||null,notes:byId("meetingNotes").value.trim()||null,created_by:user.id};
+ const payload={title:byId("meetingTitle").value.trim(),meeting_date:byId("meetingDate").value,meeting_time:byId("meetingTime").value||null,notes:byId("meetingNotes").value.trim()||null};
  if(!payload.title||!payload.meeting_date)return notice("Informe título e data da reunião.");
- const {data,error}=await db.from("team_meetings").insert(payload).select("id").single();
- if(error)return notice("Não foi possível registrar a reunião: "+error.message);
- meetingSelectedId=data.id;await open("reunioes");notice("Reunião cadastrada. Registre as presenças abaixo.",true);
+ const editing=editingMeetingId;
+ let data,error;
+ if(editing){
+  ({data,error}=await db.from("team_meetings").update(payload).eq("id",editing).select("id").single());
+ }else{
+  ({data,error}=await db.from("team_meetings").insert({...payload,created_by:user.id}).select("id").single());
+ }
+ if(error)return notice("Não foi possível salvar a reunião: "+error.message);
+ meetingSelectedId=data.id;editingMeetingId=null;
+ await open("reunioes");notice(editing?"Reunião atualizada. O lembrete do dashboard mostrará a nova data.":"Reunião cadastrada. Registre as presenças abaixo.",true);
+}
+function editMeeting(){
+ if(!admin)return;
+ const meeting=meetings.find(m=>m.id===meetingSelectedId);
+ if(!meeting)return notice("Selecione uma reunião.");
+ editingMeetingId=meeting.id;
+ panel(meetingsPage());setup();
+ byId("meetingTitle").value=meeting.title;
+ byId("meetingDate").value=meeting.meeting_date;
+ byId("meetingTime").value=meeting.meeting_time?.slice(0,5)||"";
+ byId("meetingNotes").value=meeting.notes||"";
+ byId("meetingTitle").focus();
+}
+async function toggleMeetingCancel(){
+ if(!admin)return;
+ const meeting=meetings.find(m=>m.id===meetingSelectedId);
+ if(!meeting)return notice("Selecione uma reunião.");
+ if(meeting.cancelled_at){
+  if(!confirm("Reativar esta reunião? Ela voltará a aparecer nos lembretes, se a data ainda for futura."))return;
+  const {error}=await db.from("team_meetings").update({cancelled_at:null,cancellation_reason:null}).eq("id",meeting.id);
+  if(error)return notice("Não foi possível reativar: "+error.message);
+  await open("reunioes");notice("Reunião reativada.",true);
+ }else{
+  const reason=prompt("Por que esta reunião será cancelada? O motivo ficará registrado.");
+  if(reason===null)return;
+  if(!reason.trim())return notice("Informe o motivo para cancelar a reunião.");
+  if(!confirm("Confirmar cancelamento? A reunião e a lista de presença serão preservadas."))return;
+  const {error}=await db.from("team_meetings").update({cancelled_at:new Date().toISOString(),cancellation_reason:reason.trim()}).eq("id",meeting.id);
+  if(error)return notice("Não foi possível cancelar: "+error.message);
+  await open("reunioes");notice("Reunião cancelada e histórico preservado.",true);
+ }
+}
+async function deleteMeeting(){
+ if(!admin)return;
+ const meeting=meetings.find(m=>m.id===meetingSelectedId);
+ if(!meeting)return notice("Selecione uma reunião.");
+ const confirmation=prompt('Você está prestes a apagar DEFINITIVAMENTE a reunião "'+meeting.title+'" e toda a sua lista de presença.\n\nDigite EXCLUIR para confirmar.');
+ if(confirmation!=="EXCLUIR")return;
+ const {data,error}=await db.from("team_meetings").delete().eq("id",meeting.id).select("id");
+ if(error)return notice("Não foi possível excluir: "+error.message);
+ if(!data?.length)return notice("Não foi possível confirmar a exclusão. Confira seu acesso.");
+ meetingSelectedId="";editingMeetingId=null;
+ await open("reunioes");notice("Reunião e lista de presença excluídas permanentemente.",true);
 }
 async function saveAttendance(event){
  event.preventDefault();if(!admin||!meetingSelectedId)return;
@@ -485,6 +535,10 @@ const ra=byId("restoreAction");if(ra)ra.onclick=restoreAction;
 const cu=byId("cancelUnitForm");if(cu)cu.onsubmit=cancelUnit;
 document.querySelectorAll("[data-restore-unit]").forEach(b=>b.onclick=()=>restoreUnit(b.dataset.restoreUnit));
 const mf=byId("meetingForm");if(mf)mf.onsubmit=saveMeeting;
+const ed=byId("editMeeting");if(ed)ed.onclick=editMeeting;
+const cm=byId("toggleMeetingCancel");if(cm)cm.onclick=toggleMeetingCancel;
+const dm=byId("deleteMeeting");if(dm)dm.onclick=deleteMeeting;
+const ce=byId("meetingEditCancel");if(ce)ce.onclick=()=>{editingMeetingId=null;panel(meetingsPage());setup();};
 const af=byId("attendanceForm");if(af)af.onsubmit=saveAttendance;
 document.querySelectorAll("[data-meeting]").forEach(b=>b.onclick=()=>{meetingSelectedId=b.dataset.meeting;panel(meetingsPage());setup();});
 
