@@ -361,7 +361,7 @@ function meetingsPage(){
  const analysts=regionalProfiles.filter(p=>p.role==="analyst");
  const current=meetings.find(m=>m.id===meetingSelectedId)||meetings[0];
  if(current)meetingSelectedId=current.id;
- const items=meetings.map(m=>'<button type="button" class="meeting-choice '+(m.id===current?.id?"selected":"")+'" data-meeting="'+enc(m.id)+'"><strong>'+enc(m.title)+'</strong><small>'+readableDate(m.meeting_date)+(m.meeting_time?" • "+m.meeting_time.slice(0,5):"")+'</small></button>').join("");
+ const items=meetings.map(m=>'<button type="button" class="meeting-choice '+(m.id===current?.id?"selected":"")+'" data-meeting="'+enc(m.id)+'"><strong>'+enc(m.title)+'</strong><small>'+readableDate(m.meeting_date)+(m.meeting_time?" • "+m.meeting_time.slice(0,5):"")+(m.cancelled_at?" • CANCELADA":"")+'</small></button>').join("");
  const counts={presente:0,ausente:0,justificada:0};
  const attendanceRows=current?analysts.map(p=>{
   const a=attendance.find(x=>x.meeting_id===current.id&&x.user_id===p.user_id);
@@ -371,14 +371,16 @@ function meetingsPage(){
   '</select></td><td><input type="text" data-attendance-note="'+enc(p.user_id)+'" maxlength="300" value="'+enc(a?.notes||"")+'" placeholder="Observação opcional"></td></tr>';
  }).join(""):"";
  return head("Reuniões mensais","Registre data, pauta e presença de cada analista. Apenas a administração acessa esta aba.")+
- card('<h3>Agendar ou registrar reunião</h3><form id="meetingForm" class="vertical-form">'+
+ card('<h3>'+(editingMeetingId?"Editar reunião":"Agendar ou registrar reunião")+'</h3><form id="meetingForm" class="vertical-form">'+
  field("Título da reunião","meetingTitle","text",'required maxlength="150" placeholder="Ex.: Alinhamento mensal de Endomarketing"')+
  field("Data","meetingDate","date",'required value="'+today()+'"')+
  field("Horário (opcional)","meetingTime","time")+
- '<label for="meetingNotes">Pauta / observações</label><textarea id="meetingNotes" rows="3" placeholder="Assuntos tratados, encaminhamentos..."></textarea><button class="btn" type="submit">Salvar reunião</button></form>')+
+ '<label for="meetingNotes">Pauta / observações</label><textarea id="meetingNotes" rows="3" placeholder="Assuntos tratados, encaminhamentos..."></textarea><button class="btn" type="submit">'+(editingMeetingId?"Salvar alterações":"Salvar reunião")+'</button>'+(editingMeetingId?'<button type="button" id="meetingEditCancel" class="mini-button muted-button">Voltar ao cadastro</button>':"")+'</form>')+
  head("Reuniões registradas","Selecione uma reunião para lançar a lista de presença.")+
  card('<div class="meeting-list">'+(items||'<p class="helper">Nenhuma reunião cadastrada ainda.</p>')+'</div>')+
- (current?card('<h3>Lista de presença • '+enc(current.title)+'</h3><p class="helper">'+readableDate(current.meeting_date)+
+ (current?card('<div class="meeting-admin-controls"><h3>Reunião • '+enc(current.title)+'</h3><div class="meeting-admin-buttons"><button type="button" class="mini-button" id="editMeeting">Editar</button><button type="button" class="mini-button" id="toggleMeetingCancel">'+(current.cancelled_at?"Reativar reunião":"Cancelar reunião")+'</button><button type="button" class="mini-button review-delete-button" id="deleteMeeting">Excluir reunião</button></div></div>'+
+ (current.cancelled_at?'<p class="review-feedback"><strong>Reunião cancelada.</strong> '+enc(current.cancellation_reason||"Motivo não informado")+'</p>':"")+
+ '<h3>Lista de presença • '+enc(current.title)+'</h3><p class="helper">'+readableDate(current.meeting_date)+
  (current.notes?'<br> Pauta: '+enc(current.notes):"")+'</p><div class="meeting-counts"><span>Presentes: <b>'+counts.presente+'</b></span><span>Ausentes: <b>'+counts.ausente+'</b></span><span>Justificadas: <b>'+counts.justificada+'</b></span></div>'+
  '<form id="attendanceForm"><div class="table-scroll"><table class="rows"><thead><tr><th>Analista</th><th>Presença</th><th>Observações</th></tr></thead><tbody>'+attendanceRows+'</tbody></table></div><button class="btn meeting-save" type="submit">Salvar lista de presença</button></form>'):
  '');
