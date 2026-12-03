@@ -102,3 +102,28 @@
 .pro-date-display>span:last-child{font-size:15px;letter-spacing:2px}
 .pro-visual>strong{font-size:12px;letter-spacing:.3px;color:#dceaff}
 @media(max-width:780px){.pro-date-display{min-height:140px;width:140px}.pro-date-display>strong{font-size:60px}}
+
+/* Analise detalhada e devolutiva das evidencias */
+.review-entry{display:flex;align-items:center;justify-content:space-between;gap:18px;padding:16px 8px;border-bottom:1px solid #e9eef6}
+.review-entry:last-child{border-bottom:0}
+.review-entry strong{color:#193858;font-size:14px}
+.review-entry p{color:#67778e;font-size:12px;margin:6px 0 9px}
+.review-entry button{flex:0 0 auto}
+.review-details{scroll-margin-top:20px}
+.review-panel{margin:22px 0;padding:25px;border:1px solid #d7e4f1;background:#fff;border-radius:18px;box-shadow:0 14px 36px #152b4510}
+.review-panel-top{display:flex;justify-content:space-between;align-items:center;gap:16px}
+.review-panel-top h3{margin:0;color:#193858}
+.review-meta{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:4px 24px;padding:12px 0}
+.review-meta p{font-size:13px;color:#435975}
+.review-meta p strong{color:#18385d}
+.review-meta .review-notes{grid-column:1/-1}
+.review-panel h4{margin-top:16px;margin-bottom:10px;color:#193858}
+.review-photos{display:grid;grid-template-columns:repeat(auto-fill,minmax(145px,1fr));gap:12px;margin:14px 0}
+.review-photos a{display:block;border-radius:12px;overflow:hidden;border:1px solid #e4edf6;background:#f7f9fd}
+.review-photos img{width:100%;aspect-ratio:4/3;object-fit:cover;display:block}
+.review-feedback{padding:12px 14px;border-left:3px solid #e39a26;background:#fff8ed;color:#744c17!important;border-radius:6px;font-size:13px!important;line-height:1.6}
+.review-actions{display:flex;flex-direction:column;align-items:flex-start;gap:12px;border-top:1px solid #e4edf6;padding-top:18px;margin-top:18px}
+.review-actions label{font-weight:700;color:#18385d;font-size:13px}
+.review-actions textarea{width:100%;max-width:700px;min-height:92px;border:1px solid #c8d5e5;border-radius:10px;padding:12px;font:inherit;resize:vertical}
+.review-return{background:#ad3445!important}
+@media(max-width:650px){.review-entry{align-items:flex-start;flex-direction:column}.review-meta{grid-template-columns:1fr}.review-panel{padding:17px}.review-panel-top{align-items:flex-start}}
