@@ -194,3 +194,12 @@
 .review-delete-button{background:#fff0f1!important;color:#a62f41!important;border:1px solid #edc7ce!important}
 .review-delete-button:hover{background:#ffdee3!important}
 @media(max-width:580px){.upcoming-meetings{padding:17px}.meeting-reminder-entry{gap:9px}.meeting-reminder-time{padding:5px 8px}}
+
+/* Controles administrativos de reunioes */
+.meeting-admin-controls{display:flex;align-items:center;justify-content:space-between;gap:16px;flex-wrap:wrap;border-bottom:1px solid #e6edf5;padding-bottom:14px;margin-bottom:14px}
+.meeting-admin-controls h3{margin:0!important}
+.meeting-admin-buttons{display:flex;gap:9px;flex-wrap:wrap}
+.meeting-admin-buttons button{white-space:nowrap}
+#meetingEditCancel{margin-left:8px;background:#f4f7fb;color:#38587b}
+.meeting-choice:has(small){transition:border-color .2s,background .2s}
+@media(max-width:620px){.meeting-admin-controls{align-items:stretch}.meeting-admin-buttons{gap:7px}}
