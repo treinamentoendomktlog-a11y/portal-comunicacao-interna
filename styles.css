@@ -94,3 +94,11 @@
 .pro-small-icon{font-size:15px;font-weight:800;color:#173c74}
 @media(max-width:780px){.pro-visual{width:100%;flex:auto}.pro-photo{width:160px;height:160px}}
 @media(prefers-reduced-motion:reduce){.pro-photo img{transition:none}.pro-photo:hover img{transform:none}}
+
+/* Destaque sem fotos: calendário tipográfico que representa qualquer profissão */
+.pro-date-display{width:168px;min-height:168px;border:2px solid #ffffffa8;border-radius:24px;background:linear-gradient(155deg,#ffffff30,#ffffff10);box-shadow:0 14px 30px #06265a48;color:#fff;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:5px}
+.pro-date-display>span:first-child{font-size:13px;letter-spacing:1.8px;text-transform:uppercase;font-weight:700}
+.pro-date-display>strong{font-size:72px;font-weight:800;line-height:1}
+.pro-date-display>span:last-child{font-size:15px;letter-spacing:2px}
+.pro-visual>strong{font-size:12px;letter-spacing:.3px;color:#dceaff}
+@media(max-width:780px){.pro-date-display{min-height:140px;width:140px}.pro-date-display>strong{font-size:60px}}
