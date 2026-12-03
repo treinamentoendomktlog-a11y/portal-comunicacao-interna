@@ -61,6 +61,28 @@ DROP POLICY IF EXISTS attendance_admin ON public.meeting_attendance;
 CREATE POLICY attendance_admin ON public.meeting_attendance FOR ALL TO authenticated
   USING (public.is_portal_admin()) WITH CHECK (public.is_portal_admin());
 
+-- Bloquear novos envios caso a acao esteja cancelada de modo geral
+-- ou especificamente para a filial. RLS valida isso mesmo sem a interface.
+DROP POLICY IF EXISTS evidence_insert ON public.evidence;
+CREATE POLICY evidence_insert ON public.evidence
+FOR INSERT TO authenticated
+WITH CHECK (
+  public.can_access_unit(unit_id)
+  AND author_id = (select auth.uid())
+  AND status = 'pendente'
+  AND reviewer_id IS NULL
+  AND reviewed_at IS NULL
+  AND (
+    action_id IS NULL OR
+    (
+      EXISTS (SELECT 1 FROM public.actions a
+        WHERE a.id = action_id AND a.cancelled_at IS NULL)
+      AND NOT EXISTS (SELECT 1 FROM public.action_unit_cancellations c
+        WHERE c.action_id = evidence.action_id AND c.unit_id = evidence.unit_id)
+    )
+  )
+);
+
 -- Apenas a administracao pode alterar os cancelamentos.
 -- A policy actions_admin_write existente ja protege a tabela actions.
 COMMIT;
