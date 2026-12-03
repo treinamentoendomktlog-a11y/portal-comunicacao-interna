@@ -18,6 +18,8 @@ const sections=[
 ];
 const nav=document.getElementById("nav"), main=document.getElementById("content"), title=document.getElementById("pageTitle");
 let units=[],records=[],actions=[],cycles=[],myUnitIds=[],route="dashboard";
+let teamTimer=null;
+const teamNames=["Luciana","Aline","Lilibete","Yasmin","Gustavo","Ana","Larissa","Kerolainy","Natanael","Karla","Anne","Lívia"];
 const months=["Janeiro","Fevereiro","Março","Abril","Maio","Junho","Julho","Agosto","Setembro","Outubro","Novembro","Dezembro"];
 const readableDate=d=>d?d.split("-").reverse().join("/"):"Data a definir";
 const currentYear=2027;
@@ -49,10 +51,46 @@ function dashboard(){
 const n=key=>records.filter(r=>r.kind===key).length;
 const pending=records.filter(r=>r.status==="pendente").length;
 const cards=[["▤","Murais registrados",n("mural")],["▦","Ações cadastradas",actions.length],["◆","Tempo de Casa",n("tempo_de_casa")],["◷","Aguardando aprovação",pending]];
-return '<div class="hero"><div><p class="eyebrow" style="color:#bcd6ff">BEM-VINDAS AO PORTAL</p><h2>Pessoas que conectam. Ações que transformam.</h2><p>Um espaço para valorizar conquistas, acompanhar nossas ações e dar visibilidade ao trabalho de cada unidade.</p></div><div class="orb">✦</div></div>'+
+return '<div class="hero"><div><p class="eyebrow" style="color:#bcd6ff">BEM-VINDAS AO PORTAL</p><h2>Pessoas que conectam. Ações que transformam.</h2><p>Um espaço para valorizar conquistas, acompanhar nossas ações e dar visibilidade ao trabalho de cada unidade.</p></div><div class="team-showcase" aria-label="Nosso time de Comunicação Interna"><div class="team-topline"><span>NOSSO TIME</span><div class="team-controls"><button type="button" id="teamPrev" aria-label="Fotos anteriores">‹</button><button type="button" id="teamNext" aria-label="Próximas fotos">›</button></div></div><div id="teamCarousel" class="team-cards" aria-live="off"></div><div id="teamDots" class="team-dots" aria-hidden="true"></div></div></div>'+
 '<div class="grid four">'+cards.map(c=>card('<div class="metric-card"><span class="symbol">'+c[0]+'</span><p class="muted">'+c[1]+'</p><div class="metric">'+c[2]+'</div><small>Dados do portal</small></div>')).join("")+'</div>'+
 head("Últimas entregas",admin?"Visão de todas as unidades":"Registros das suas unidades")+list(records.slice(0,8));
 }
+async function startTeamShowcase(){
+ const target=byId("teamCarousel"),dots=byId("teamDots");
+ if(!target||!dots)return;
+ let group=0,photoURL="";
+ const paint=()=>{
+  if(route!=="dashboard"||!target.isConnected)return;
+  target.innerHTML="";
+  for(let k=0;k<3;k++){
+    const n=group*3+k,card=document.createElement("div");
+    card.className="team-member";
+    const portrait=document.createElement("div");portrait.className="team-portrait";
+    const initials=document.createElement("span");initials.textContent=teamNames[n].slice(0,1);
+    portrait.append(initials);
+    if(photoURL){
+      const x=(n%4)/3*100,y=Math.floor(n/4)/2*100;
+      portrait.style.backgroundImage='url("'+photoURL+'")';
+      portrait.style.backgroundPosition=x+'% '+y+'%';
+      initials.style.display="none";
+    }
+    const name=document.createElement("div");name.className="team-name";name.textContent=teamNames[n];
+    card.append(portrait,name);target.append(card);
+  }
+  dots.innerHTML="";
+  for(let i=0;i<4;i++){const dot=document.createElement("span");dot.className=i===group?"active":"";dots.append(dot);}
+ };
+ const change=d=>{group=(group+d+4)%4;paint();};
+ byId("teamPrev").onclick=()=>change(-1);
+ byId("teamNext").onclick=()=>change(1);
+ paint();
+ if(!window.matchMedia("(prefers-reduced-motion: reduce)").matches){
+   teamTimer=setInterval(()=>{if(!target.matches(":hover")&&document.visibilityState!=="hidden")change(1);},4200);
+ }
+ const {data,error}=await db.storage.from("portal-equipe").createSignedUrl("time-endomarketing-12.webp",3600);
+ if(!error&&data?.signedUrl&&route==="dashboard"&&target.isConnected){photoURL=data.signedUrl;paint();}
+}
+
 function list(rows,review=false){
 if(!rows.length)return card('<div class="empty">Nenhuma evidência registrada ainda.</div>');
 return card('<div class="table-scroll"><table class="rows"><thead><tr><th>Unidade</th><th>Registro</th><th>Data</th><th>Status</th>'+(review?"<th>Validação</th>":"")+'</tr></thead><tbody>'+
@@ -118,9 +156,10 @@ const rows=records.filter(r=>r.status==="pendente");
 return head("Validação das evidências",admin?"Aprove ou solicite correção.":"Acompanhe o andamento das suas entregas.")+list(admin?rows:records,admin);
 }
 async function open(id){
+if(teamTimer){clearInterval(teamTimer);teamTimer=null;}
 route=id;title.textContent=sections.find(x=>x[0]===id)?.[2]||"Dashboard regional";
 document.querySelectorAll("#nav button").forEach(b=>b.classList.toggle("active",b.dataset.page===id));
-try{await refresh();const html=({dashboard,calendario:calendar,evidencias:gallery,relatorios:reports}[id]?.()||evidenceForm(({murais:"mural",profissionais:"profissional",tempo:"tempo_de_casa",acoes:"outras",campanhas:"outras"})[id]||"mural"));panel(html);setup();if(id==="murais"){main.insertAdjacentHTML("beforeend",muralAdministration());setup();}if(id==="evidencias")void loadGallery();}catch(e){panel(card('<div class="notice">'+enc(e.message)+'</div>'));}
+try{await refresh();const html=({dashboard,calendario:calendar,evidencias:gallery,relatorios:reports}[id]?.()||evidenceForm(({murais:"mural",profissionais:"profissional",tempo:"tempo_de_casa",acoes:"outras",campanhas:"outras"})[id]||"mural"));panel(html);setup();if(id==="murais"){main.insertAdjacentHTML("beforeend",muralAdministration());setup();}if(id==="dashboard")void startTeamShowcase();if(id==="evidencias")void loadGallery();}catch(e){panel(card('<div class="notice">'+enc(e.message)+'</div>'));}
 document.querySelector(".sidebar").classList.remove("open");
 }
 function setup(){
