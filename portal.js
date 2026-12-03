@@ -38,13 +38,17 @@ function unitSelect(){return '<label for="unit">Unidade</label><select id="unit"
 const field=(name,id,type="text",extra="")=>'<label for="'+id+'">'+name+'</label><input id="'+id+'" type="'+type+'" '+extra+'>';
 function top(){const opts=sections.map(s=>{let b=document.createElement("button");b.dataset.page=s[0];b.innerHTML='<span class="nav-icon">'+s[1]+'</span>'+enc(s[2]);b.addEventListener("click",()=>open(s[0]));nav.append(b);});}
 async function refresh(){
-const [u,a,eInitial,p,c]=await Promise.all([
+const [u,aInitial,eInitial,p,c]=await Promise.all([
 db.from("units").select("id,code").order("code"),
 db.from("actions").select("id,title,category,begins_on,ends_on,deadline,scheduled_year,scheduled_month,cancelled_at,cancellation_reason").order("scheduled_month",{ascending:true}),
 db.from("evidence").select("id,action_id,unit_id,author_id,kind,performed_on,reference_month,fortnight,professional_category,recognized_years,participants,notes,status,review_reason,created_at").order("created_at",{ascending:false}).limit(500),
 db.from("profile_units").select("unit_id").eq("user_id",user.id),
 db.from("mural_cycles").select("id,reference_month,fortnight,published_on,deadline,note").order("reference_month",{ascending:false})
 ]);
+let a=aInitial;
+if(a.error&&/cancelled_at|cancellation_reason/i.test(a.error.message||"")){
+ a=await db.from("actions").select("id,title,category,begins_on,ends_on,deadline,scheduled_year,scheduled_month").order("scheduled_month",{ascending:true});
+}
 let e=eInitial;
 if(e.error&&/review_reason/i.test(e.error.message||"")){
  e=await db.from("evidence").select("id,action_id,unit_id,author_id,kind,performed_on,reference_month,fortnight,professional_category,recognized_years,participants,notes,status,created_at").order("created_at",{ascending:false}).limit(500);
