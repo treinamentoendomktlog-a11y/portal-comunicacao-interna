@@ -91,11 +91,24 @@ function meetingReminder(){
   return '<div class="meeting-reminder-entry"><div class="meeting-reminder-date"><strong>'+enc(m.meeting_date.slice(8,10))+'</strong><span>'+enc(months[Number(m.meeting_date.slice(5,7))-1]?.slice(0,3)||"")+'</span></div><div class="meeting-reminder-info"><strong>'+enc(m.title)+'</strong><span>'+enc(readableDate(m.meeting_date))+(m.meeting_time?" • "+enc(m.meeting_time.slice(0,5)):"")+'</span></div><span class="meeting-reminder-time">'+enc(when)+'</span></div>';
  }).join("")+'</div></div>';
 }
+function personalGreeting(){
+ const hour=Number(new Intl.DateTimeFormat("en-GB",{hour:"2-digit",hourCycle:"h23",timeZone:"America/Belem"}).format(new Date()));
+ const salutation=hour<12?"Bom dia":hour<18?"Boa tarde":"Boa noite";
+ const parts=String(profile.full_name||"").trim().split(/\s+/).filter(Boolean);
+ const name=parts.length>=2?parts[0]+" "+parts[parts.length-1]:(parts[0]||"equipe");
+ return {salutation,name};
+}
+function updateGreeting(){
+ const greeting=byId("personalGreeting");
+ if(!greeting)return;
+ const {salutation,name}=personalGreeting();
+ greeting.textContent=salutation+", "+name+"!";
+}
 function dashboard(){
 const n=key=>records.filter(r=>r.kind===key).length;
 const pending=records.filter(r=>r.status==="pendente").length;
 const cards=[["▤","Murais registrados",n("mural")],["▦","Ações cadastradas",actions.length],["◆","Tempo de Casa",n("tempo_de_casa")],["◷","Aguardando aprovação",pending]];
-return '<div class="hero"><div><p class="eyebrow" style="color:#bcd6ff">BEM-VINDAS AO PORTAL</p><h2>Pessoas que conectam. Ações que transformam.</h2><p>Um espaço para valorizar conquistas, acompanhar nossas ações e dar visibilidade ao trabalho de cada unidade.</p></div><div class="team-showcase" aria-label="Nosso time de Comunicação Interna"><div class="team-topline"><span>NOSSO TIME</span><div class="team-controls"><button type="button" id="teamPrev" aria-label="Fotos anteriores">‹</button><button type="button" id="teamNext" aria-label="Próximas fotos">›</button></div></div><div id="teamCarousel" class="team-cards" aria-live="off"></div><div id="teamDots" class="team-dots" aria-hidden="true"></div></div></div>'+
+return '<div class="hero"><div><p class="eyebrow" style="color:#bcd6ff">SEJA BEM-VINDO(A) AO PORTAL</p><h2 id="personalGreeting" class="personal-greeting">'+enc(personalGreeting().salutation+", "+personalGreeting().name+"!")+'</h2><p class="hero-signature">Pessoas que conectam. Ações que transformam.</p><p>Um espaço para valorizar conquistas, acompanhar nossas ações e dar visibilidade ao trabalho de cada unidade.</p></div><div class="team-showcase" aria-label="Nosso time de Comunicação Interna"><div class="team-topline"><span>NOSSO TIME</span><div class="team-controls"><button type="button" id="teamPrev" aria-label="Fotos anteriores">‹</button><button type="button" id="teamNext" aria-label="Próximas fotos">›</button></div></div><div id="teamCarousel" class="team-cards" aria-live="off"></div><div id="teamDots" class="team-dots" aria-hidden="true"></div></div></div>'+
 '<div class="grid four">'+cards.map(c=>card('<div class="metric-card"><span class="symbol">'+c[0]+'</span><p class="muted">'+c[1]+'</p><div class="metric">'+c[2]+'</div><small>Dados do portal</small></div>')).join("")+'</div>'+
 meetingReminder()+
 head("Últimas entregas",admin?"Visão de todas as unidades":"Registros das suas unidades")+list(records.slice(0,8));
@@ -519,7 +532,7 @@ if(professionalTimer){clearInterval(professionalTimer);professionalTimer=null;}
 selectedCampaignId=null;
 route=id;title.textContent=sections.find(x=>x[0]===id)?.[2]||"Dashboard regional";
 document.querySelectorAll("#nav button").forEach(b=>b.classList.toggle("active",b.dataset.page===id));
-try{await refresh();const html=({dashboard,calendario:calendar,profissionais:professionalOverview,evidencias:gallery,relatorios:reports,gestao:management,reunioes:meetingsPage}[id]?.()||evidenceForm(({murais:"mural",profissionais:"profissional",tempo:"tempo_de_casa",acoes:"outras",campanhas:"outras"})[id]||"mural"));panel(html);setup();if(id==="murais"){main.insertAdjacentHTML("beforeend",muralAdministration());setup();}if(id==="dashboard")void startTeamShowcase();if(id==="profissionais")startProfessionalShowcase();if(id==="evidencias")void loadGallery();}catch(e){panel(card('<div class="notice">'+enc(e.message)+'</div>'));}
+try{await refresh();const html=({dashboard,calendario:calendar,profissionais:professionalOverview,evidencias:gallery,relatorios:reports,gestao:management,reunioes:meetingsPage}[id]?.()||evidenceForm(({murais:"mural",profissionais:"profissional",tempo:"tempo_de_casa",acoes:"outras",campanhas:"outras"})[id]||"mural"));panel(html);setup();if(id==="murais"){main.insertAdjacentHTML("beforeend",muralAdministration());setup();}if(id==="dashboard"){updateGreeting();void startTeamShowcase();}if(id==="profissionais")startProfessionalShowcase();if(id==="evidencias")void loadGallery();}catch(e){panel(card('<div class="notice">'+enc(e.message)+'</div>'));}
 document.querySelector(".sidebar").classList.remove("open");
 }
 function setup(){
