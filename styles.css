@@ -148,3 +148,27 @@
 .campaign-submission span{font-size:12px;color:#647792}
 .campaign-submission .review-feedback{width:100%}
 @media(max-width:850px){.campaign-panel-columns{grid-template-columns:1fr}.campaign-panel{padding:18px}.campaign-panel-header h2{font-size:22px}}
+
+/* Gestao regional — indicadores e controle de cancelamento */
+.management-metrics{display:grid;grid-template-columns:repeat(5,minmax(0,1fr));gap:12px;margin:18px 0}
+.management-metric{padding:16px;background:#fff;border:1px solid #e1eaf4;border-radius:13px;min-width:0}
+.management-metric small{font-size:12px;color:#61718a;display:block;margin-bottom:10px}
+.management-metric strong{display:block;font-size:30px;color:#173c74;line-height:1}
+.management-status{display:inline-block;font-size:11px;font-weight:700;padding:6px 9px;border-radius:7px;background:#e9eff6;color:#355572}
+.management-done{background:#e2f6e9;color:#176b40}
+.management-pending{background:#fff3d8;color:#8b6115}
+.management-correction{background:#ffe8e7;color:#9e3d34}
+.management-cancelled{background:#ebedf0;color:#576272}
+.management-missing{background:#f5e9ea;color:#933548}
+.meeting-list{display:flex;gap:10px;flex-wrap:wrap}
+.meeting-choice{display:flex;flex-direction:column;gap:6px;text-align:left;background:#f5f8fd;color:#244267;padding:13px 16px;border:1px solid #d8e2ef;border-radius:12px;cursor:pointer;min-width:190px}
+.meeting-choice.selected{border-color:#2a5eaa;box-shadow:0 0 0 2px #2356a11b;background:#eaf2ff}
+.meeting-choice strong{font-size:13px}
+.meeting-choice small{font-size:12px;color:#68809a}
+.meeting-counts{display:flex;gap:20px;flex-wrap:wrap;padding:9px 0 20px;color:#435a75;font-size:13px}
+.meeting-counts b{color:#153d77;font-size:17px}
+.meeting-save{margin-top:18px}
+#attendanceForm select,#attendanceForm input{min-width:140px;padding:8px 10px;border:1px solid #cfd9e6;border-radius:7px;background:#fff;color:#28415c;font:inherit}
+#attendanceForm .rows{min-width:640px}
+@media(max-width:950px){.management-metrics{grid-template-columns:repeat(3,minmax(0,1fr))}}
+@media(max-width:540px){.management-metrics{grid-template-columns:repeat(2,minmax(0,1fr))}}
