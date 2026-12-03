@@ -438,7 +438,7 @@ if(professionalTimer){clearInterval(professionalTimer);professionalTimer=null;}
 selectedCampaignId=null;
 route=id;title.textContent=sections.find(x=>x[0]===id)?.[2]||"Dashboard regional";
 document.querySelectorAll("#nav button").forEach(b=>b.classList.toggle("active",b.dataset.page===id));
-try{await refresh();const html=({dashboard,calendario:calendar,profissionais:professionalOverview,evidencias:gallery,relatorios:reports}[id]?.()||evidenceForm(({murais:"mural",profissionais:"profissional",tempo:"tempo_de_casa",acoes:"outras",campanhas:"outras"})[id]||"mural"));panel(html);setup();if(id==="murais"){main.insertAdjacentHTML("beforeend",muralAdministration());setup();}if(id==="dashboard")void startTeamShowcase();if(id==="profissionais")startProfessionalShowcase();if(id==="evidencias")void loadGallery();}catch(e){panel(card('<div class="notice">'+enc(e.message)+'</div>'));}
+try{await refresh();const html=({dashboard,calendario:calendar,profissionais:professionalOverview,evidencias:gallery,relatorios:reports,gestao:management,reunioes:meetingsPage}[id]?.()||evidenceForm(({murais:"mural",profissionais:"profissional",tempo:"tempo_de_casa",acoes:"outras",campanhas:"outras"})[id]||"mural"));panel(html);setup();if(id==="murais"){main.insertAdjacentHTML("beforeend",muralAdministration());setup();}if(id==="dashboard")void startTeamShowcase();if(id==="profissionais")startProfessionalShowcase();if(id==="evidencias")void loadGallery();}catch(e){panel(card('<div class="notice">'+enc(e.message)+'</div>'));}
 document.querySelector(".sidebar").classList.remove("open");
 }
 function setup(){
@@ -448,6 +448,15 @@ const dateForm=byId("dateForm");if(dateForm)dateForm.onsubmit=submitDates;
 const muralScheduleForm=byId("muralScheduleForm");if(muralScheduleForm)muralScheduleForm.onsubmit=submitMuralSchedule;
 document.querySelectorAll("[data-detail]").forEach(b=>b.onclick=()=>openEvidenceDetails(b.dataset.detail));
 document.querySelectorAll("[data-campaign]").forEach(b=>b.onclick=()=>openCampaign(b.dataset.campaign));
+const mg=byId("managementAction");if(mg)mg.onchange=()=>{managementActionId=mg.value;panel(management());setup();};
+const ca=byId("cancelActionForm");if(ca)ca.onsubmit=cancelAction;
+const ra=byId("restoreAction");if(ra)ra.onclick=restoreAction;
+const cu=byId("cancelUnitForm");if(cu)cu.onsubmit=cancelUnit;
+document.querySelectorAll("[data-restore-unit]").forEach(b=>b.onclick=()=>restoreUnit(b.dataset.restoreUnit));
+const mf=byId("meetingForm");if(mf)mf.onsubmit=saveMeeting;
+const af=byId("attendanceForm");if(af)af.onsubmit=saveAttendance;
+document.querySelectorAll("[data-meeting]").forEach(b=>b.onclick=()=>{meetingSelectedId=b.dataset.meeting;panel(meetingsPage());setup();});
+
 }
 async function submitAction(event){
 event.preventDefault();if(!admin)return notice("Somente administradores podem cadastrar ações.");
