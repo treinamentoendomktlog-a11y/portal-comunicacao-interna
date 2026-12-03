@@ -452,8 +452,10 @@ async function openEvidenceDetails(id){
  (r.status==="correcao"?'<p class="review-feedback"><strong>Motivo da correção:</strong> '+enc(r.review_reason||"Motivo não informado na avaliação anterior.")+'</p>':"")+
  (admin&&r.status==="pendente"?'<div class="review-actions"><button type="button" class="btn" id="approveReview">Aprovar solicitação</button>'+
  '<label for="reviewReason">Motivo para solicitar correção</label><textarea id="reviewReason" maxlength="2000" rows="4" placeholder="Explique o que precisa ser ajustado (obrigatório para devolver)"></textarea>'+
- '<button type="button" class="btn review-return" id="returnReview">Solicitar correção</button></div>':"")+'</div>';
+ '<button type="button" class="btn review-return" id="returnReview">Solicitar correção</button></div>':"")+
+ (admin?'<div class="review-delete"><p>Exclusão definitiva: remove o registro e suas fotografias do portal.</p><button type="button" id="deleteEvidence" class="mini-button review-delete-button">Excluir evidência</button></div>':"")+'</div>';
  byId("closeReview").onclick=()=>{host.innerHTML="";};
+ if(admin)byId("deleteEvidence").onclick=()=>deleteEvidence(r.id);
  if(admin&&r.status==="pendente"){
   byId("approveReview").onclick=()=>review(r.id,"aprovado","");
   byId("returnReview").onclick=()=>review(r.id,"correcao",byId("reviewReason").value);
@@ -541,6 +543,36 @@ const campaignAfterSubmit=route==="calendario"?selectedCampaignId:null;
 await open(route);if(campaignAfterSubmit)openCampaign(campaignAfterSubmit);
 notice("Registro e fotos enviados! Aguardando aprovação.",true);
 }catch(error){notice((evidenceId?"O registro foi criado, mas uma foto não foi concluída. Informe a administração. ":"")+error.message);btn.disabled=false;btn.textContent="Enviar para aprovação";}
+}
+async function deleteEvidence(id){
+ if(!admin)return;
+ const r=records.find(x=>x.id===id);
+ if(!r)return notice("A evidência não está mais disponível. Atualize o relatório.");
+ const description=evidenceTitle(r)+" • "+unitName(r.unit_id);
+ const approval=prompt("Você vai EXCLUIR DEFINITIVAMENTE esta evidência e suas fotos:\n\n"+description+"\n\nDigite EXCLUIR para confirmar.");
+ if(approval!=="EXCLUIR")return;
+ const btn=byId("deleteEvidence");
+ if(btn){btn.disabled=true;btn.textContent="Excluindo…";}
+ // Salvar os caminhos antes de excluir: a chave estrangeira elimina os vínculos automaticamente.
+ const {data:photos,error:photosError}=await db.from("evidence_photos").select("storage_path").eq("evidence_id",id);
+ if(photosError){if(btn){btn.disabled=false;btn.textContent="Excluir evidência";}return notice("Não foi possível verificar as fotos. Nada foi excluído: "+photosError.message);}
+ const {data:deleted,error:deleteError}=await db.from("evidence").delete().eq("id",id).select("id");
+ if(deleteError||!deleted?.length){
+  if(btn){btn.disabled=false;btn.textContent="Excluir evidência";}
+  return notice("Não foi possível excluir o registro. Confira a Etapa 9 no Supabase. "+(deleteError?.message||"Registro não encontrado."));
+ }
+ // A exclusão dos arquivos ocorre após a exclusão do registro para evitar
+ // perder fotos se o banco rejeitar a operação.
+ let cleanupError="";
+ const paths=(photos||[]).map(p=>p.storage_path).filter(Boolean);
+ if(paths.length){
+  const {error}=await db.storage.from("portal-evidencias").remove(paths);
+  if(error)cleanupError=error.message;
+ }
+ await open("relatorios");
+ notice(cleanupError?
+ "Evidência excluída do banco, mas não foi possível remover alguns arquivos privados do armazenamento. Informe a administração técnica: "+cleanupError:
+ "Evidência e fotografias excluídas. Esta operação não pode ser desfeita.",!cleanupError);
 }
 async function review(id,status,reason=""){
  if(!admin)return;
