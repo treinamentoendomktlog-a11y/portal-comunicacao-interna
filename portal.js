@@ -144,9 +144,9 @@ function professionEmoji(title){
 }
 function professionalOverview(){
  const all=actions.filter(a=>a.category==="profissional");
- const upcoming=all.filter(a=>a.begins_on&&a.begins_on>=today())
+ const upcoming=all.filter(a=>!a.cancelled_at&&a.begins_on&&a.begins_on>=today())
     .sort((a,b)=>a.begins_on.localeCompare(b.begins_on)||a.title.localeCompare(b.title));
- const undated=all.filter(a=>!a.begins_on);
+ const undated=all.filter(a=>!a.cancelled_at&&!a.begins_on);
  if(!all.length)return head("Próximas homenagens","Calendário de reconhecimento")+
  card('<div class="empty"><strong>Calendário ainda não cadastrado.</strong><p>Execute a Etapa 4 — Dia do Profissional no Supabase V2 para ativar os lembretes.</p></div>');
  const upcomingList=upcoming.slice(0,6).map(a=>
@@ -161,7 +161,7 @@ function professionalOverview(){
  evidenceForm("profissional");
 }
 function startProfessionalShowcase(){
- const upcoming=actions.filter(a=>a.category==="profissional"&&a.begins_on&&a.begins_on>=today())
+ const upcoming=actions.filter(a=>a.category==="profissional"&&!a.cancelled_at&&a.begins_on&&a.begins_on>=today())
  .sort((a,b)=>a.begins_on.localeCompare(b.begins_on)||a.title.localeCompare(b.title));
  if(!upcoming.length||!byId("proHeroTitle"))return;
  let i=0;
