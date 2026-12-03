@@ -291,7 +291,7 @@ function management(){
  '<label for="cancelUnitReason">Motivo</label><textarea id="cancelUnitReason" rows="2" maxlength="1500" required></textarea>'+
  '<button type="submit" class="btn">Registrar cancelamento da unidade</button></form>'):"";
  const table=rows.length?'<div class="table-scroll"><table class="rows"><thead><tr><th>Filial</th><th>Responsável(is)</th><th>Situação</th><th>Controle</th></tr></thead><tbody>'+
- rows.map(x=>'<tr><td>'+enc(x.u.code)+'</td><td>'+enc(x.assignees.join(", ")||"Sem analista vinculada")+'</td><td><span class="management-status management-"+x.state+'">'+enc(x.label)+'</span></td><td>'+
+ rows.map(x=>'<tr><td>'+enc(x.u.code)+'</td><td>'+enc(x.assignees.join(", ")||"Sem analista vinculada")+'</td><td><span class="management-status management-'+x.state+'">'+enc(x.label)+'</span></td><td>'+
  (unitCancellations.some(c=>c.action_id===target?.id&&c.unit_id===x.u.id)?'<button type="button" class="mini-button" data-restore-unit="'+enc(x.u.id)+'">Reativar nesta filial</button>':"—")+'</td></tr>').join("")+'</tbody></table></div>':
  '<p class="helper">Nenhuma filial vinculada a uma analista foi encontrada.</p>';
  return head("Painel de acompanhamento • "+currentYear,"Veja quais filiais enviaram evidências e quais precisam de acompanhamento. Sem evidência não significa necessariamente que a ação não aconteceu.")+
