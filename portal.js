@@ -55,6 +55,10 @@ if(e.error&&/review_reason/i.test(e.error.message||"")){
 }
 if(u.error||a.error||e.error||p.error||c.error)throw new Error("Não foi possível carregar os dados do portal. Verifique a conexão e a configuração do Supabase.");
 units=u.data||[];actions=a.data||[];records=e.data||[];cycles=c.data||[];myUnitIds=(p.data||[]).map(x=>x.unit_id);
+if(["calendario","profissionais","acoes"].includes(route)){
+ const cancelled=await db.from("action_unit_cancellations").select("action_id,unit_id,reason");
+ if(!cancelled.error)unitCancellations=cancelled.data||[];
+}
 if(admin&&["gestao","reunioes"].includes(route)){
  const [profiles,assignments,cancelled,meetingRows,attendanceRows]=await Promise.all([
  db.from("profiles").select("user_id,full_name,role").order("full_name"),
