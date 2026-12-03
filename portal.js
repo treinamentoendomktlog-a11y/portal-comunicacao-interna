@@ -20,7 +20,7 @@ const nav=document.getElementById("nav"), main=document.getElementById("content"
 let units=[],records=[],actions=[],cycles=[],myUnitIds=[],route="dashboard",selectedCampaignId=null;
 let teamTimer=null, professionalTimer=null;
 let regionalProfiles=[],regionalAssignments=[],unitCancellations=[],meetings=[],attendance=[],managementReady=false,managementError="";
-let managementActionId="",meetingSelectedId="";
+let managementActionId="",meetingSelectedId="",editingMeetingId=null;
 let upcomingMeetings=[];
 const teamNames=["Luciana","Aline","Lilibete","Yasmin","Gustavo","Ana","Larissa","Kerolainy","Natanael","Karla","Anne","Lívia"];
 const months=["Janeiro","Fevereiro","Março","Abril","Maio","Junho","Julho","Agosto","Setembro","Outubro","Novembro","Dezembro"];
@@ -57,7 +57,7 @@ if(e.error&&/review_reason/i.test(e.error.message||"")){
 if(u.error||a.error||e.error||p.error||c.error)throw new Error("Não foi possível carregar os dados do portal. Verifique a conexão e a configuração do Supabase.");
 units=u.data||[];actions=a.data||[];records=e.data||[];cycles=c.data||[];myUnitIds=(p.data||[]).map(x=>x.unit_id);
 if(route==="dashboard"){
- const upcoming=await db.from("team_meetings").select("id,title,meeting_date,meeting_time").gte("meeting_date",today()).order("meeting_date",{ascending:true}).limit(3);
+ const upcoming=await db.from("team_meetings").select("id,title,meeting_date,meeting_time,cancelled_at").is("cancelled_at",null).gte("meeting_date",today()).order("meeting_date",{ascending:true}).limit(3);
  upcomingMeetings=upcoming.error?[]:(upcoming.data||[]);
 }
 if(["calendario","profissionais","acoes"].includes(route)){
@@ -69,7 +69,7 @@ if(admin&&["gestao","reunioes"].includes(route)){
  db.from("profiles").select("user_id,full_name,role").order("full_name"),
  db.from("profile_units").select("user_id,unit_id"),
  db.from("action_unit_cancellations").select("action_id,unit_id,reason,cancelled_at"),
- db.from("team_meetings").select("id,title,meeting_date,meeting_time,notes,created_at").order("meeting_date",{ascending:false}),
+ db.from("team_meetings").select("id,title,meeting_date,meeting_time,notes,created_at,cancelled_at,cancellation_reason").order("meeting_date",{ascending:false}),
  db.from("meeting_attendance").select("meeting_id,user_id,status,notes")
  ]);
  const fails=[profiles,assignments,cancelled,meetingRows,attendanceRows].filter(x=>x.error);
