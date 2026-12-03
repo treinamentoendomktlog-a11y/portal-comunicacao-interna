@@ -62,3 +62,25 @@
 .team-dots span{width:4px;height:4px}
 .team-dots span.active{width:15px}
 @media(max-width:960px){.team-showcase{max-width:none;flex:1 1 100%}}
+
+/* Dia do Profissional — lembrete e profissao ilustrada em destaque */
+.pro-reminder{display:flex;align-items:center;justify-content:space-between;gap:28px;background:linear-gradient(112deg,#123d7b,#255aa0);color:#fff;padding:30px 35px;border-radius:18px;min-height:260px;overflow:hidden}
+.pro-reminder-copy{flex:1;min-width:0}
+.pro-label{display:block;color:#d5e5ff;letter-spacing:2px;font-weight:800;font-size:11px;margin-bottom:13px}
+.pro-reminder h2{font-size:clamp(22px,2.5vw,35px);max-width:580px;line-height:1.2;margin:0 0 10px}
+.pro-reminder-copy>p{color:#ebf3ff;font-size:14px}
+.pro-countdown{display:inline-block;background:#fff;color:#143d78;padding:9px 16px;border-radius:30px;font-weight:800;margin-top:12px;font-size:13px}
+.pro-reminder .pro-subtitle{margin:18px 0 0;opacity:.82;font-size:12px}
+.pro-visual{width:238px;flex:0 0 238px;display:flex;align-items:center;flex-direction:column;gap:12px;text-align:center}
+.pro-symbol{height:124px;width:124px;display:grid;place-items:center;border-radius:50%;border:2px solid #ffffff7d;background:radial-gradient(circle at 30% 30%,#ffffff48,#ffffff17);font-size:58px;box-shadow:0 10px 25px #001f5350;animation:team-enter .5s ease both}
+.pro-visual strong{font-size:15px;line-height:1.35}
+.pro-controls{display:flex;align-items:center;justify-content:center;gap:15px;color:#d8e7ff;font-size:11px}
+.pro-controls button{width:30px;height:30px;border:1px solid #ffffff80;border-radius:50%;background:#ffffff22;color:#fff;font-size:23px;line-height:1;display:grid;place-items:center}
+.pro-controls button:hover{background:#ffffff55}
+.pro-next-row{display:flex;align-items:center;gap:15px;padding:12px 8px;border-bottom:1px solid #e8eff8}
+.pro-next-row:last-child{border-bottom:0}
+.pro-small-icon{width:46px;height:46px;flex:0 0 46px;border-radius:12px;background:#eaf1fc;display:grid;place-items:center;font-size:23px}
+.pro-next-row strong{font-size:14px;display:block;color:#183c70}
+.pro-next-row small{display:block;color:#62748d;font-size:12px;margin-top:4px}
+@media(max-width:780px){.pro-reminder{padding:25px 20px;flex-direction:column;align-items:stretch}.pro-visual{width:100%;flex:auto}.pro-symbol{height:100px;width:100px;font-size:46px}}
+@media(prefers-reduced-motion:reduce){.pro-symbol{animation:none}}
