@@ -58,34 +58,34 @@ head("Últimas entregas",admin?"Visão de todas as unidades":"Registros das suas
 async function startTeamShowcase(){
  const target=byId("teamCarousel"),dots=byId("teamDots");
  if(!target||!dots)return;
- let group=0,photoURL="";
+ let index=0,photoURL="";
  const paint=()=>{
   if(route!=="dashboard"||!target.isConnected)return;
   target.innerHTML="";
-  for(let k=0;k<3;k++){
-    const n=group*3+k,card=document.createElement("div");
-    card.className="team-member";
-    const portrait=document.createElement("div");portrait.className="team-portrait";
-    const initials=document.createElement("span");initials.textContent=teamNames[n].slice(0,1);
-    portrait.append(initials);
-    if(photoURL){
-      const x=(n%4)/3*100,y=Math.floor(n/4)/2*100;
-      portrait.style.backgroundImage='url("'+photoURL+'")';
-      portrait.style.backgroundPosition=x+'% '+y+'%';
-      initials.style.display="none";
-    }
-    const name=document.createElement("div");name.className="team-name";name.textContent=teamNames[n];
-    card.append(portrait,name);target.append(card);
+  const member=document.createElement("div");member.className="team-member team-member-single";
+  const portrait=document.createElement("div");portrait.className="team-portrait";
+  const initials=document.createElement("span");initials.textContent=teamNames[index].slice(0,1);
+  portrait.append(initials);
+  if(photoURL){
+    const x=(index%4)/3*100,y=Math.floor(index/4)/2*100;
+    portrait.style.backgroundImage='url("'+photoURL+'")';
+    portrait.style.backgroundPosition=x+'% '+y+'%';
+    initials.style.display="none";
   }
+  const name=document.createElement("div");name.className="team-name";name.textContent=teamNames[index];
+  member.append(portrait,name);target.append(member);
   dots.innerHTML="";
-  for(let i=0;i<4;i++){const dot=document.createElement("span");dot.className=i===group?"active":"";dots.append(dot);}
+  for(let i=0;i<teamNames.length;i++){
+    const dot=document.createElement("span");dot.className=i===index?"active":"";
+    dots.append(dot);
+  }
  };
- const change=d=>{group=(group+d+4)%4;paint();};
+ const change=d=>{index=(index+d+teamNames.length)%teamNames.length;paint();};
  byId("teamPrev").onclick=()=>change(-1);
  byId("teamNext").onclick=()=>change(1);
  paint();
  if(!window.matchMedia("(prefers-reduced-motion: reduce)").matches){
-   teamTimer=setInterval(()=>{if(!target.matches(":hover")&&document.visibilityState!=="hidden")change(1);},4200);
+   teamTimer=setInterval(()=>{if(!target.matches(":hover")&&document.visibilityState!=="hidden")change(1);},3500);
  }
  const {data,error}=await db.storage.from("portal-equipe").createSignedUrl("time-endomarketing-12.webp",3600);
  if(!error&&data?.signedUrl&&route==="dashboard"&&target.isConnected){photoURL=data.signedUrl;paint();}
