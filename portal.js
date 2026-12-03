@@ -13,11 +13,14 @@ const sections=[
 ["tempo","◆","Tempo de Casa"],
 ["acoes","✦","Outras ações internas"],
 ["evidencias","▧","Galeria de evidências"],
-["relatorios","▥","Relatórios"]
+["relatorios","▥","Relatórios"],
+...(admin?[["gestao","▣","Gestão regional"],["reunioes","☷","Reuniões mensais"]]:[])
 ];
 const nav=document.getElementById("nav"), main=document.getElementById("content"), title=document.getElementById("pageTitle");
 let units=[],records=[],actions=[],cycles=[],myUnitIds=[],route="dashboard",selectedCampaignId=null;
 let teamTimer=null, professionalTimer=null;
+let regionalProfiles=[],regionalAssignments=[],unitCancellations=[],meetings=[],attendance=[],managementReady=false,managementError="";
+let managementActionId="",meetingSelectedId="";
 const teamNames=["Luciana","Aline","Lilibete","Yasmin","Gustavo","Ana","Larissa","Kerolainy","Natanael","Karla","Anne","Lívia"];
 const months=["Janeiro","Fevereiro","Março","Abril","Maio","Junho","Julho","Agosto","Setembro","Outubro","Novembro","Dezembro"];
 const readableDate=d=>d?d.split("-").reverse().join("/"):"Data a definir";
@@ -37,7 +40,7 @@ function top(){const opts=sections.map(s=>{let b=document.createElement("button"
 async function refresh(){
 const [u,a,eInitial,p,c]=await Promise.all([
 db.from("units").select("id,code").order("code"),
-db.from("actions").select("id,title,category,begins_on,ends_on,deadline,scheduled_year,scheduled_month").order("scheduled_month",{ascending:true}),
+db.from("actions").select("id,title,category,begins_on,ends_on,deadline,scheduled_year,scheduled_month,cancelled_at,cancellation_reason").order("scheduled_month",{ascending:true}),
 db.from("evidence").select("id,action_id,unit_id,author_id,kind,performed_on,reference_month,fortnight,professional_category,recognized_years,participants,notes,status,review_reason,created_at").order("created_at",{ascending:false}).limit(500),
 db.from("profile_units").select("unit_id").eq("user_id",user.id),
 db.from("mural_cycles").select("id,reference_month,fortnight,published_on,deadline,note").order("reference_month",{ascending:false})
@@ -48,6 +51,21 @@ if(e.error&&/review_reason/i.test(e.error.message||"")){
 }
 if(u.error||a.error||e.error||p.error||c.error)throw new Error("Não foi possível carregar os dados do portal. Verifique a conexão e a configuração do Supabase.");
 units=u.data||[];actions=a.data||[];records=e.data||[];cycles=c.data||[];myUnitIds=(p.data||[]).map(x=>x.unit_id);
+if(admin&&["gestao","reunioes"].includes(route)){
+ const [profiles,assignments,cancelled,meetingRows,attendanceRows]=await Promise.all([
+ db.from("profiles").select("user_id,full_name,role").order("full_name"),
+ db.from("profile_units").select("user_id,unit_id"),
+ db.from("action_unit_cancellations").select("action_id,unit_id,reason,cancelled_at"),
+ db.from("team_meetings").select("id,title,meeting_date,meeting_time,notes,created_at").order("meeting_date",{ascending:false}),
+ db.from("meeting_attendance").select("meeting_id,user_id,status,notes")
+ ]);
+ const fails=[profiles,assignments,cancelled,meetingRows,attendanceRows].filter(x=>x.error);
+ managementReady=fails.length===0;managementError=fails.map(x=>x.error.message).join(" | ");
+ if(managementReady){
+  regionalProfiles=profiles.data||[];regionalAssignments=assignments.data||[];
+  unitCancellations=cancelled.data||[];meetings=meetingRows.data||[];attendance=attendanceRows.data||[];
+ }
+}
 }
 function head(t,s){return '<div class="section-head"><div><h2>'+t+'</h2>'+(s?'<p class="helper">'+s+'</p>':"")+'</div></div>';}
 function dashboard(){
